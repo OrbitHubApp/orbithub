@@ -322,6 +322,7 @@ OrbitHub &middot; {{ t('nav.digital') }}
 .dg-table th.l, .dg-table td.l { text-align: left; }
 .dg-table td.msg { color: #F4F4F5; }
 .dg-table tr.is-cq td.msg { color: var(--dg-green); }
+.dg-table tr.is-worked td.msg { color: #FF4D4D; }
 .dg-table tr.is-me td { background: rgba(255, 76, 76, 0.16); }
 .dg-table tr.is-me td.msg { color: #FF7171; font-weight: 700; }
 .dg-table tr.is-new td { animation: dg-new 1.6s ease-out; }
@@ -649,6 +650,7 @@ OrbitHub &middot; {{ t('nav.digital') }}
         continue;
       }
       if (d.cq) { cls.push("is-cq"); }
+      if (d.call && WORKED[String(d.call).toUpperCase()]) { cls.push("is-worked"); }
       if (MY_CALL && (d.to === MY_CALL || (d.message || "").split(" ").indexOf(MY_CALL) === 0)) { cls.push("is-me"); }
       if (d.seq >= newSeqFrom) { cls.push("is-new"); }
       var snrCls = d.snr >= -10 ? "snr-good" : d.snr <= -20 ? "snr-weak" : "";
@@ -994,7 +996,7 @@ OrbitHub &middot; {{ t('nav.digital') }}
   setInterval(poll, 2000);
   setInterval(function () { if (st && st.tx && (st.tx.transmitting || st.tx.next)) { poll(); } }, 500);
   loadLog();
-  setInterval(loadLog, 30000);
+  setInterval(loadLog, 10000);
 })();
 </script>
 
