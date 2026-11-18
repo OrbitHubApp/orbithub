@@ -69,6 +69,8 @@ OrbitHub &middot; {{ t('nav.ic705') }}
         <div class="icom-sub-head">
           <span class="rig-freq-live-dot" id="rig-freq-live-dot"></span>
           <span id="rig-freq-meta-text">Doppler aus</span>
+          <span class="rig-vfo-offset" id="rig-vfo-offset" hidden></span>
+          <button type="button" class="rig-reconnect rig-vfo-reset" id="rig-vfo-reset" hidden title="VFO-Versatz verwerfen und wieder genau auf die gewählte Satellitenfrequenz gehen (Doppler läuft weiter)">⟲ Sat-Frequenz</button>
         </div>
         <div class="icom-sub-grid">
           <div class="icom-sub-cell" id="rig-freq-row-countdown" hidden>
@@ -807,6 +809,18 @@ select.icom-input option { color: #0B0D0F; }
 .rig-reconnect-msg.is-err { color: #FF4D4D; }
 </style>
 
+<style>
+.rig-vfo-offset { margin-left: 10px; font-family: var(--icom-mono); font-variant-numeric: tabular-nums; font-size: 0.78rem; font-weight: 700; color: var(--icom-amber); white-space: nowrap; }
+.rig-vfo-reset { border-color: var(--icom-amber); color: var(--icom-amber); }
+.icom .ic705-alltx { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 0.4em; }
+.icom .ic705-alltx-toggle, .icom .ic705-alltx-btn { padding: 4px 9px; border-radius: 3px; border: 1px solid #30363B; background: #101417; color: inherit; font: inherit; font-size: 0.85em; cursor: pointer; font-variant-numeric: tabular-nums; }
+.icom .ic705-alltx-toggle { border-style: dashed; color: var(--icom-dim); }
+.icom .ic705-alltx-btn b { color: var(--icom-cyan); }
+.icom .ic705-alltx-btn.is-dead { opacity: 0.55; }
+.icom .ic705-alltx-btn.is-active { border-color: var(--icom-amber); opacity: 1; }
+.icom .ic705-alltx-btn.is-active b { color: var(--icom-amber); }
+.icom .ic705-alltx-btn:hover:not(:disabled), .icom .ic705-alltx-toggle:hover { border-color: var(--icom-amber); }
+</style>
 <script>
 (function () {
   var panel = document.getElementById("ic705-live-panel");
@@ -909,6 +923,85 @@ select.icom-input option { color: #0B0D0F; }
           "</button>";
       }).join("") + "</div>";
   }
+  // Alle SatNOGS-Frequenzen des laufenden Satelliten - auch die, die AMSAT
+  // nicht meldet (schnell pruefen, ob er woanders sendet)
+  var allTx = {}, allTxLoading = {}, lastLiveData = null;
+  var allTxOpen = false;
+  try { allTxOpen = localStorage.getItem("ic705-alltx-open") === "1"; } catch (e) {}
+  function txCenter(t) {
+    var lo = t.downlink_low, hi = t.downlink_high;
+    return (hi == null || hi === lo) ? lo : (lo + hi) / 2;
+  }
+  function loadAllTx(norad) {
+    if (allTx[norad] || allTxLoading[norad]) { return; }
+    allTxLoading[norad] = true;
+    fetch("/api/rig/transponders?norad_id=" + encodeURIComponent(norad))
+      .then(function (r) { return r.json(); })
+      .then(function (d) {
+        var seen = {}, list = [];
+        (d.transponders || []).forEach(function (t) {
+          var c = txCenter(t);
+          if (c == null) { return; }
+          // nur, was das IC-705 empfangen kann (bis 200 MHz, 400-470 MHz)
+          if (!((c >= 30e3 && c < 200e6) || (c >= 400e6 && c <= 470e6))) { return; }
+          var k = Math.round(c / 100) + "|" + (t.rig_mode || t.mode);
+          if (seen[k]) { return; }
+          seen[k] = true;
+          t.center = c;
+          list.push(t);
+        });
+        list.sort(function (a, b) { return a.center - b.center; });
+        allTx[norad] = list;
+        if (lastLiveData) { render(lastLiveData); }
+      })
+      .catch(function () { allTx[norad] = []; })
+      .then(function () { allTxLoading[norad] = false; });
+  }
+  function allTxButtons(cur) {
+    var list = allTx[cur.norad_id];
+    if (!list) { loadAllTx(cur.norad_id); return ""; }
+    if (!list.length) { return ""; }
+    var act = (cur.variants || []).filter(function (v) { return v.active; })[0] || null;
+    var actKey = act ? String(act.key) : "";
+    var html = '<div class="ic705-alltx"><button type="button" class="ic705-alltx-toggle" aria-expanded="' + (allTxOpen ? "true" : "false") + '">' +
+      (allTxOpen ? "▾" : "▸") + " Alle Frequenzen dieses Satelliten (" + list.length + ")</button>";
+    if (allTxOpen) {
+      html += list.map(function (t) {
+        var isAct = actKey.indexOf("__tx__:" + t.uuid + ":") === 0 ||
+          (actKey.indexOf("__tx__:") !== 0 && act && Math.abs(act.downlink_hz - t.center) < 50);
+        var kind = t.is_beacon ? "Bake" : "Transponder";
+        return '<button type="button" class="ic705-alltx-btn' + (t.alive ? "" : " is-dead") + (isAct ? " is-active" : "") + '"' +
+          ' data-norad="' + esc(cur.norad_id) + '" data-uuid="' + esc(t.uuid) + '"' +
+          ' title="' + esc(kind + ": " + (t.description || "") + (t.alive ? "" : " (laut SatNOGS nicht aktiv)")) + '">' +
+          "<b>" + (t.center / 1e6).toFixed(3) + "</b> " + esc(t.rig_mode || t.mode || "") +
+          " · " + esc(String(t.description || "").slice(0, 22)) + "</button>";
+      }).join("");
+    }
+    return html + "</div>";
+  }
+  nowEl.addEventListener("click", function (evt) {
+    if (evt.target.closest(".ic705-alltx-toggle")) {
+      allTxOpen = !allTxOpen;
+      try { localStorage.setItem("ic705-alltx-open", allTxOpen ? "1" : "0"); } catch (e) {}
+      if (lastLiveData) { render(lastLiveData); }
+      return;
+    }
+    var btn = evt.target.closest(".ic705-alltx-btn");
+    if (!btn || btn.classList.contains("is-active")) { return; }
+    Array.prototype.forEach.call(nowEl.querySelectorAll(".ic705-alltx-btn"), function (b) {
+      b.classList.toggle("is-active", b === btn);
+      b.disabled = true;
+    });
+    fetch("/api/rig/live/transponder", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ norad_id: btn.dataset.norad, transponder_uuid: btn.dataset.uuid }),
+    })
+      .then(function (r) { return r.json().then(function (d) { if (!r.ok) { throw new Error(d.detail || "Fehler"); } return d; }); })
+      .then(function () { return new Promise(function (res) { setTimeout(res, 1500); }); })
+      .then(load)
+      .catch(function (err) { showError("Umschalten fehlgeschlagen: " + err.message); load(); });
+  });
   nowEl.addEventListener("click", function (evt) {
     var btn = evt.target.closest(".ic705-variant-btn");
     if (!btn || btn.classList.contains("is-active")) { return; }
@@ -943,6 +1036,7 @@ select.icom-input option { color: #0B0D0F; }
   });
 
   function render(d) {
+    lastLiveData = d;
     document.dispatchEvent(new CustomEvent("ic705-live-status", { detail: d }));
     var s = d.status || {};
     var active = !!s.active;
@@ -965,7 +1059,7 @@ select.icom-input option { color: #0B0D0F; }
         " · Elevation " + Math.round(cur.el) + "° · Azimut " + Math.round(cur.az) + "°" +
         (s.pinned_key && s.pinned_key === cur.key ? " · 📌 von Hand" : "") +
         (cur.set ? " · LOS " + hhmm(cur.set) + " (" + remain(cur.set) + ")" : "") + "</span>" +
-        variantButtons(cur);
+        variantButtons(cur) + allTxButtons(cur);
     } else {
       nowEl.classList.add("is-idle");
       var n = s.next_up;
@@ -1175,6 +1269,15 @@ var audioStreamUrl = "http://" + window.location.hostname + ":8766/stream.mp3";
       modeNote.textContent = note ? "Modus: " + note : "";
     }
 
+    var vfoOffsetEl = document.getElementById("rig-vfo-offset");
+    var vfoResetBtn = document.getElementById("rig-vfo-reset");
+    var vfoOff = active ? Number(status.vfo_offset_hz || 0) : 0;
+    if (vfoOffsetEl) {
+      vfoOffsetEl.hidden = Math.abs(vfoOff) < 1;
+      vfoOffsetEl.textContent = "VFO " + (vfoOff >= 0 ? "+" : "−") + (Math.abs(vfoOff) / 1000).toFixed(3).replace(".", ",") + " kHz";
+    }
+    if (vfoResetBtn) { vfoResetBtn.hidden = Math.abs(vfoOff) < 1; }
+
     if (!active) {
       rxDigits.textContent = "---.---.---";
       txDigits.textContent = "---.---.---";
@@ -1205,7 +1308,23 @@ var audioStreamUrl = "http://" + window.location.hostname + ":8766/stream.mp3";
     metaText.textContent = satLabel + " · " + transLabel + rateLabel;
 
     showError(status.error);
-    if (!pollTimer) { pollTimer = setInterval(refreshStatus, 3000); }
+    if (!pollTimer) { pollTimer = setInterval(refreshStatus, 1000); }
+  }
+
+  var vfoResetButton = document.getElementById("rig-vfo-reset");
+  if (vfoResetButton) {
+    vfoResetButton.addEventListener("click", function () {
+      vfoResetButton.disabled = true;
+      fetch("/api/rig/tracking/offset", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ offset_hz: 0 }),
+      })
+        .then(function (r) { return r.json().then(function (d) { if (!r.ok) { throw new Error(d.detail || "Fehler"); } return d; }); })
+        .then(function (d) { renderStatus(d.status); })
+        .catch(function (err) { showError("Zurücksetzen fehlgeschlagen: " + err.message); })
+        .then(function () { vfoResetButton.disabled = false; });
+    });
   }
 
   function populateTransponderOptions(data) {

@@ -2994,6 +2994,23 @@ async def change_rig_tracking_mode(request: Request) -> dict:
     return {"ok": True, "rig_mode": rig_mode, "status": asdict(tracking_session.status)}
 
 
+@app.post("/api/rig/tracking/offset")
+async def change_rig_tracking_offset(request: Request) -> dict:
+    """VFO-Versatz der laufenden Verfolgung setzen - 0 = zurueck auf die
+    eingestellte Satellitenfrequenz (Doppler laeuft weiter)."""
+    payload = await request.json()
+    try:
+        offset_hz = float(payload.get("offset_hz", 0) or 0)
+    except (TypeError, ValueError):
+        raise HTTPException(status_code=400, detail="Versatz ungültig.")
+    if abs(offset_hz) > 300_000:
+        raise HTTPException(status_code=400, detail="Versatz zu groß (max. ±300 kHz).")
+    if not tracking_session.status.active:
+        raise HTTPException(status_code=409, detail="Doppler-Verfolgung läuft nicht.")
+    tracking_session.set_offset(offset_hz)
+    return {"ok": True, "status": asdict(tracking_session.status)}
+
+
 @app.get("/api/rig/tracking/sky")
 async def rig_tracking_sky() -> dict:
     """Himmelsposition des gerade verfolgten Satelliten + Bahn des aktuellen

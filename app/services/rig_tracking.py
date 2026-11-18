@@ -34,7 +34,13 @@ RIG_MODES_SET = set(RIG_MODES) | {"PKT" + m for m in RIG_MODES}
 
 logger = logging.getLogger(__name__)
 
-UPDATE_INTERVAL_SECONDS = 3.0
+UPDATE_INTERVAL_SECONDS = 1.0
+# VFO-Mitlauf: dreht man waehrend der Verfolgung am IC-705, wird die
+# Abweichung zur zuletzt gesetzten Frequenz als Versatz im Passband
+# uebernommen (z. B. QSO-Frequenz auf einem linearen Transponder) und
+# laeuft ab dann mit dem Doppler mit, statt ueberschrieben zu werden.
+VFO_FOLLOW_MIN_HZ = 5
+VFO_FOLLOW_MAX_HZ = 300_000
 # kappanhang beantwortet rigctld-Befehle auch dann, wenn die Verbindung zum
 # IC-705 weg ist (Geraet aus/WLAN getrennt) - "F" scheint zu klappen, "f"
 # liefert die letzte bekannte Frequenz. Deshalb wird nach jedem Setzen
@@ -60,6 +66,8 @@ class TrackingStatus:
     # Update wieder leert.
     mode_note: str | None = None
     manual: bool = False
+    # Am VFO gedrehter Versatz (Hz, bezogen auf die Nominal-Downlinkfrequenz)
+    vfo_offset_hz: float = 0.0
     range_rate_km_s: float | None = None
     rx_frequency_hz: float | None = None
     tx_frequency_hz: float | None = None
@@ -75,6 +83,9 @@ class TrackingSession:
         self._status = TrackingStatus()
         # Gewuenschte Betriebsart (aenderbar waehrend des Trackings)
         self._wanted_mode: str | None = None
+        # VFO-Versatz im Passband (Hz, nominal) + Anforderung zum Zuruecksetzen
+        self._offset_hz = 0.0
+        self._offset_request: float | None = None
         # Fuer die Himmelsposition (Polarplot) des verfolgten Satelliten
         self._satellite: Any = None
         self._observer: Any = None
@@ -94,6 +105,13 @@ class TrackingSession:
         self._status.mode_note = note
         return rig_mode
 
+    def set_offset(self, offset_hz: float = 0.0) -> None:
+        """Setzt den VFO-Versatz (0 = zurueck auf die Satellitenfrequenz).
+        Wird im naechsten Durchlauf (<= 1 s) uebernommen."""
+        self._offset_request = float(offset_hz)
+        self._offset_hz = float(offset_hz)
+        self._status.vfo_offset_hz = float(offset_hz)
+
     @property
     def status(self) -> TrackingStatus:
         return self._status
@@ -110,6 +128,8 @@ class TrackingSession:
         """Startet eine neue Tracking-Sitzung; eine laufende wird zuvor gestoppt."""
         self.stop()
         self._satellite, self._observer, self._timescale = satellite, observer, timescale
+        self._offset_hz = 0.0
+        self._offset_request = None
         self._wanted_mode = None
         self._status = TrackingStatus(
             active=True,
@@ -167,6 +187,11 @@ class TrackingSession:
             mode_confirmed = False
             mismatches = 0
             previous_rx_hz: int | None = None
+            # Zuletzt gesetzte Frequenz und ob das Geraet sie bestaetigt hat -
+            # nur dann gilt eine Abweichung als "am VFO gedreht" (kappanhang
+            # liefert bei getrennter Verbindung sonst alte Werte).
+            last_set_hz: int | None = None
+            in_sync = False
 
             while True:
                 try:
@@ -195,7 +220,21 @@ class TrackingSession:
                     rate = await asyncio.to_thread(
                         range_rate_km_s, satellite, observer, t
                     )
-                    freqs = corrected_transponder_frequencies(transponder, rate)
+                    if self._offset_request is not None:
+                        # "Sat-Frequenz"-Knopf o. Ae.: Versatz uebernehmen, nicht erkennen
+                        self._offset_request = None
+                    elif last_set_hz is not None and in_sync:
+                        current_hz = await asyncio.to_thread(rig_control.get_frequency)
+                        delta = current_hz - last_set_hz
+                        if VFO_FOLLOW_MIN_HZ < abs(delta) <= VFO_FOLLOW_MAX_HZ:
+                            beta = rate / 299792.458
+                            self._offset_hz += delta / (1.0 - beta)
+                            logger.info("Doppler-Tracking: VFO gedreht %+d Hz, Versatz jetzt %+.0f Hz",
+                                        delta, self._offset_hz)
+                    self._status.vfo_offset_hz = self._offset_hz
+                    freqs = corrected_transponder_frequencies(
+                        transponder, rate, downlink_offset_hz=self._offset_hz
+                    )
                     rx_hz = round(freqs["rx_frequency_hz"])
 
                     await asyncio.to_thread(rig_control.set_frequency, rx_hz)
@@ -224,6 +263,8 @@ class TrackingSession:
 
                     targets = [rx_hz] + ([previous_rx_hz] if previous_rx_hz else [])
                     previous_rx_hz = rx_hz
+                    last_set_hz = rx_hz
+                    in_sync = min(abs(actual_hz - target) for target in targets) <= READBACK_TOLERANCE_HZ
                     if min(abs(actual_hz - target) for target in targets) > READBACK_TOLERANCE_HZ:
                         mismatches += 1
                     else:
@@ -237,6 +278,7 @@ class TrackingSession:
                     else:
                         self._status.error = None
                 except RigControlError as exc:
+                    in_sync = False
                     logger.warning("Doppler-Tracking: rigctld-Fehler: %r", exc)
                     message = str(exc)
                     if "Connection refused" in message or "fehlgeschlagen" in message:
