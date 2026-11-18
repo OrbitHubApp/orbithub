@@ -192,6 +192,9 @@ class TrackingSession:
             # liefert bei getrennter Verbindung sonst alte Werte).
             last_set_hz: int | None = None
             in_sync = False
+            # kappanhang liefert nach "F" bis zur naechsten Abfrage noch den
+            # vorherigen Wert -> eigene Werte der letzten Durchlaeufe sind kein Drehen
+            recent_set_hz: list[int] = []
 
             while True:
                 try:
@@ -226,10 +229,11 @@ class TrackingSession:
                     elif last_set_hz is not None and in_sync:
                         current_hz = await asyncio.to_thread(rig_control.get_frequency)
                         delta = current_hz - last_set_hz
-                        if VFO_FOLLOW_MIN_HZ < abs(delta) <= VFO_FOLLOW_MAX_HZ:
+                        not_own = all(abs(current_hz - v) > VFO_FOLLOW_MIN_HZ for v in recent_set_hz)
+                        if not_own and abs(delta) <= VFO_FOLLOW_MAX_HZ:
                             beta = rate / 299792.458
                             self._offset_hz += delta / (1.0 - beta)
-                            logger.info("Doppler-Tracking: VFO gedreht %+d Hz, Versatz jetzt %+.0f Hz",
+                            logger.warning("Doppler-Tracking: VFO gedreht %+d Hz, Versatz jetzt %+.0f Hz",
                                         delta, self._offset_hz)
                     self._status.vfo_offset_hz = self._offset_hz
                     freqs = corrected_transponder_frequencies(
@@ -264,6 +268,7 @@ class TrackingSession:
                     targets = [rx_hz] + ([previous_rx_hz] if previous_rx_hz else [])
                     previous_rx_hz = rx_hz
                     last_set_hz = rx_hz
+                    recent_set_hz = (recent_set_hz + [rx_hz])[-3:]
                     in_sync = min(abs(actual_hz - target) for target in targets) <= READBACK_TOLERANCE_HZ
                     if min(abs(actual_hz - target) for target in targets) > READBACK_TOLERANCE_HZ:
                         mismatches += 1

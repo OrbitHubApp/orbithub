@@ -1,5 +1,5 @@
 diff --git a/civcontrol.go b/civcontrol.go
-index 13d3fa5..15fd307 100644
+index 13d3fa5..cf55ac2 100644
 --- a/civcontrol.go
 +++ b/civcontrol.go
 @@ -94,10 +94,27 @@ type civControlStruct struct {
@@ -44,6 +44,17 @@ index 13d3fa5..15fd307 100644
  		nrPercent           int
  		nrEnabled           bool
  		operatingModeIdx    int
+@@ -179,8 +203,8 @@ func (s *civControlStruct) decode(d []byte) bool {
+ 	defer s.state.mutex.Unlock()
+ 
+ 	switch d[4] {
+-	// case 0x00:
+-	// 	return s.decodeFreq(payload)
++	case 0x00: // OrbitHub: CI-V Transceive (am VFO gedreht)
++		return s.decodeTransceiveFreq(payload)
+ 	case 0x01:
+ 		return s.decodeMode(payload)
+ 	// case 0x03:
 @@ -193,8 +217,12 @@ func (s *civControlStruct) decode(d []byte) bool {
  		return s.decodeMode(payload)
  	case 0x07:
@@ -208,7 +219,25 @@ index 13d3fa5..15fd307 100644
  	case 0x02:
  		if len(d) < 2 {
  			return !s.state.getPreamp.pending && !s.state.setPreamp.pending
-@@ -870,6 +1001,26 @@ func (s *civControlStruct) setSQL(percent int) error {
+@@ -684,6 +815,17 @@ func (s *civControlStruct) decodePreampAGCNREnabled(d []byte) bool {
+ 	return true
+ }
+ 
++// OrbitHub: Frequenzmeldung des IC-705 bei CI-V Transceive (Drehen am VFO)
++// sofort uebernehmen statt erst beim naechsten 1-s-Abfragezyklus.
++func (s *civControlStruct) decodeTransceiveFreq(d []byte) bool {
++	if len(d) < 5 {
++		return true
++	}
++	s.state.freq = s.decodeFreqData(d[:5])
++	statusLog.reportFrequency(s.state.freq)
++	return true
++}
++
+ func (s *civControlStruct) decodeVFOFreq(d []byte) bool {
+ 	if len(d) < 2 {
+ 		return !s.state.getMainVFOFreq.pending && !s.state.getSubVFOFreq.pending && !s.state.setSubVFOFreq.pending
+@@ -870,6 +1012,26 @@ func (s *civControlStruct) setSQL(percent int) error {
  	return s.sendCmd(&s.state.setSQL)
  }
  
@@ -235,7 +264,7 @@ index 13d3fa5..15fd307 100644
  func (s *civControlStruct) incSQL() error {
  	if s.state.sqlPercent < 100 {
  		return s.setSQL(s.state.sqlPercent + 1)
-@@ -1167,6 +1318,87 @@ func (s *civControlStruct) setSplit(mode splitMode) error {
+@@ -1167,6 +1329,87 @@ func (s *civControlStruct) setSplit(mode splitMode) error {
  	return s.sendCmd(&s.state.setSplit)
  }
  
@@ -323,7 +352,7 @@ index 13d3fa5..15fd307 100644
  func (s *civControlStruct) toggleSplit() error {
  	var mode splitMode
  	switch s.state.splitMode {
-@@ -1226,6 +1458,11 @@ func (s *civControlStruct) getVd() error {
+@@ -1226,6 +1469,11 @@ func (s *civControlStruct) getVd() error {
  	return s.sendCmd(&s.state.getVd)
  }
  
@@ -335,7 +364,7 @@ index 13d3fa5..15fd307 100644
  func (s *civControlStruct) getS() error {
  	s.initCmd(&s.state.getS, "getS", []byte{254, 254, civAddress, 224, 0x15, 0x02, 253})
  	return s.sendCmd(&s.state.getS)
-@@ -1241,6 +1478,16 @@ func (s *civControlStruct) getSWR() error {
+@@ -1241,6 +1489,16 @@ func (s *civControlStruct) getSWR() error {
  	return s.sendCmd(&s.state.getSWR)
  }
  
@@ -352,7 +381,7 @@ index 13d3fa5..15fd307 100644
  func (s *civControlStruct) getTS() error {
  	s.initCmd(&s.state.getTS, "getTS", []byte{254, 254, civAddress, 224, 0x10, 253})
  	return s.sendCmd(&s.state.getTS)
-@@ -1314,10 +1561,19 @@ func (s *civControlStruct) loop() {
+@@ -1314,10 +1572,19 @@ func (s *civControlStruct) loop() {
  				if !s.state.getSWR.pending && time.Since(s.state.lastSWRReceivedAt) >= statusPollInterval {
  					_ = s.getSWR()
  				}
@@ -608,3 +637,16 @@ index 5431cf8..84021a2 100644
 +	}
 +	return 6.0
 +}
+diff --git a/serialstream.go b/serialstream.go
+index 81ef399..0ad43f1 100644
+--- a/serialstream.go
++++ b/serialstream.go
+@@ -6,7 +6,7 @@ import (
+ 	"time"
+ )
+ 
+-const maxSerialFrameLength = 80 // Max. frame length according to Hamlib.
++const maxSerialFrameLength = 200 // OrbitHub: 1A 00 (Speicher schreiben) ist 124 Byte lang
+ const serialRxSeqBufLength = 100 * time.Millisecond
+ 
+ type serialStream struct {

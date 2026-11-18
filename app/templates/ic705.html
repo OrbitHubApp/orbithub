@@ -1888,7 +1888,7 @@ var audioStreamUrl = "http://" + window.location.hostname + ":8766/stream.mp3";
       .catch(function () { metaEl.textContent = "Status konnte nicht abgefragt werden."; });
   }
   pollRadio();
-  setInterval(pollRadio, 3000);
+  setInterval(pollRadio, 1000);
 
   // Uhr in der Statuszeile (UTC - so wie AMSAT sie fuer Meldungen will)
   var clock = document.getElementById("icom-clock");
