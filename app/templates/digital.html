@@ -402,6 +402,10 @@ OrbitHub &middot; {{ t('nav.digital') }}
   "use strict";
   var root = document.getElementById("dg");
   var BANDS = {{ bands | tojson }};
+  // Nur diese Baender hat das aktive Funkgeraet (IC-7300: kein 2m/70cm)
+  var RIG_BANDS = {{ rig_bands | tojson }};
+  var SEL_KEY = "digital-sel-" + {{ rig_id | tojson }};
+  function rigHas(band) { return RIG_BANDS.indexOf(band) !== -1; }
   var MY_CALL = (root.dataset.call || "").toUpperCase();
   var MY_GRID = (root.dataset.grid || "").toUpperCase();
   var PERIOD = { FT8: 15, FT4: 7.5, WSPR: 120 };
@@ -409,8 +413,9 @@ OrbitHub &middot; {{ t('nav.digital') }}
 
   var sel = { mode: "FT8", band: "40m" };
   try {
-    var saved = JSON.parse(localStorage.getItem("digital-sel") || "null");
-    if (saved && saved.mode && saved.band) { sel = saved; }
+    // Auswahl je Funkgeraet merken; der alte gemeinsame Wert gilt nur, wenn das Geraet das Band hat
+    var saved = JSON.parse(localStorage.getItem(SEL_KEY) || localStorage.getItem("digital-sel") || "null");
+    if (saved && saved.mode && rigHas(saved.band)) { sel = saved; }
   } catch (e) {}
   var st = null;          // letzter Status vom Dienst
   var clockOffset = 0;    // Serverzeit - Browserzeit (s)
@@ -461,6 +466,7 @@ OrbitHub &middot; {{ t('nav.digital') }}
   function renderBands() {
     var html = "";
     BANDS.forEach(function (b) {
+      if (!rigHas(b.band)) { return; }
       var ok = !!b[sel.mode];
       html += '<button type="button" class="dg-key' + (b.band === sel.band ? " is-active" : "") + '" data-band="' + b.band + '"' + (ok ? "" : " disabled") + ">" + b.band + "</button>";
     });
@@ -470,12 +476,12 @@ OrbitHub &middot; {{ t('nav.digital') }}
     });
   }
   function choose(mode, band) {
-    if (!dial(mode, band)) {
+    if (!dial(mode, band) || !rigHas(band)) {
       // Band hat diese Betriebsart nicht -> naechstes passendes Band
-      for (var i = 0; i < BANDS.length; i++) { if (BANDS[i][mode]) { band = BANDS[i].band; if (BANDS[i].band === "40m") { break; } } }
+      for (var i = 0; i < BANDS.length; i++) { if (BANDS[i][mode] && rigHas(BANDS[i].band)) { band = BANDS[i].band; if (BANDS[i].band === "40m") { break; } } }
     }
     sel = { mode: mode, band: band };
-    try { localStorage.setItem("digital-sel", JSON.stringify(sel)); } catch (e) {}
+    try { localStorage.setItem(SEL_KEY, JSON.stringify(sel)); } catch (e) {}
     renderBands();
     renderHead();
     renderTable();

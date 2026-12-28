@@ -3461,7 +3461,9 @@ async def relais_page(request: Request):
 
 @app.get("/digital")
 async def digital_page(request: Request):
-    """FT8 / FT4 / WSPR mit dem IC-705 (Digimode-Dienst auf dem Host)."""
+    """FT8 / FT4 / WSPR mit dem aktiven Funkgeraet (Digimode-Dienst auf dem Host)."""
+    from app.services import rigs as _rigs
+    rig = _rigs.active_profile()
     observer = load_observer_settings()
     return templates.TemplateResponse(
         name="digital.html",
@@ -3472,6 +3474,8 @@ async def digital_page(request: Request):
             "version": VERSION,
             "codename": CODENAME,
             "bands": digimode.BANDS,
+            "rig_id": rig["id"],
+            "rig_bands": rig["bands"],
             "callsign": observer.callsign,
             "locator": observer.locator,
         },
@@ -3544,6 +3548,10 @@ async def digital_start(request: Request) -> dict:
     dial_hz = digimode.dial_for(mode, band)
     if not dial_hz:
         raise HTTPException(status_code=400, detail=f"{mode} ist auf {band or '?'} nicht vorgesehen.")
+    from app.services import rigs as _rigs
+    rig_profile = _rigs.active_profile()
+    if band not in rig_profile["bands"]:
+        raise HTTPException(status_code=400, detail=f"Der {rig_profile['name']} hat kein {band}-Band. Bitte ein anderes Band wählen.")
     observer = load_observer_settings()
     callsign = (observer.callsign or "").strip().upper()
     locator = (observer.locator or "").strip().upper()
