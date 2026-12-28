@@ -41,7 +41,10 @@ TX_TIMING = {
     "WSPR": {"offset": 1.0, "late": 2.0},
 }
 PTT_LEAD = 0.25    # PTT so viel vor dem Ton einschalten
-AUDIO_LEAD = 0.12  # Ton so viel früher starten (Pufferlaufzeit pacat/kappanhang)
+AUDIO_LEAD = float(os.environ.get("TX_AUDIO_LEAD", "0.12"))  # Ton so viel früher starten (Pufferlaufzeit)
+RIG_NAME = os.environ.get("RIG_NAME", "IC-705")
+# Gemeinsame Sendesperre aller Digimode-Dienste (IC-705 und IC-7300 nie gleichzeitig auf Sendung)
+ORBITHUB_TX_LOCK = os.environ.get("ORBITHUB_TX_LOCK", "/tmp/orbithub-tx.lock")
 
 
 # ----------------------------------------------------------- Wellenformen ---
@@ -512,6 +515,7 @@ class Transmitter:
 
     def after_cycle(self, slot_start: float, decodes: list[dict]) -> None:
         """Nach jeder (auch übersprungenen) Auswertung einer Periode."""
+        self.cycle_done = slot_start  # für _run: Gegenperiode ist ausgewertet
         if self.cfg.get("mode") not in ("FT8", "FT4"):
             return
         with self.lock:
@@ -613,7 +617,56 @@ class Transmitter:
         return out[::-1]
 
     # -- Aussenden
+    def _force_simplex(self) -> None:
+        """Relais-Reste (Ablage/CTCSS) vor jeder Aussendung abschalten: mit
+        Ablage sendet der IC-705 neben der Frequenz oder - ausserhalb des
+        Bandes - gar nicht (PTT an, aber Po 0 %)."""
+        for cmd in ("R 0", "U TONE 0", "U TSQL 0"):
+            try:
+                with socket.create_connection(self.e.rigctld, timeout=2) as sock:
+                    sock.sendall(f"{cmd}\n".encode())
+                    sock.recv(64)
+            except OSError:
+                pass
+
+    def _no_power(self, meters: list[dict]) -> bool:
+        """PTT war an, aber praktisch keine Leistung -> Geraet hat nicht gesendet."""
+        return bool(meters) and max(m["po"] for m in meters) < 8
+
     def _ptt(self, on: bool) -> bool:
+        """PTT mit gemeinsamer Sendesperre (fcntl) über alle Geräte."""
+        import fcntl
+        if on:
+            if getattr(self, "_tx_lock_fd", None) is None:
+                fd = os.open(ORBITHUB_TX_LOCK, os.O_CREAT | os.O_RDWR, 0o666)
+                try:
+                    fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                except OSError:
+                    os.close(fd)
+                    self.last_error = "Anderes Funkgerät sendet gerade – PTT gesperrt."
+                    return False
+                self._tx_lock_fd = fd
+            ok = self._ptt_raw(True)
+            if not ok:
+                self._release_tx_lock()
+            return ok
+        ok = self._ptt_raw(False)
+        if ok or not self.ptt:
+            self._release_tx_lock()
+        return ok
+
+    def _release_tx_lock(self) -> None:
+        import fcntl
+        fd = getattr(self, "_tx_lock_fd", None)
+        if fd is not None:
+            try:
+                fcntl.flock(fd, fcntl.LOCK_UN)
+                os.close(fd)
+            except OSError:
+                pass
+            self._tx_lock_fd = None
+
+    def _ptt_raw(self, on: bool) -> bool:
         for _ in range(2 if not on else 1):
             try:
                 with socket.create_connection(self.e.rigctld, timeout=2) as sock:
@@ -640,6 +693,10 @@ class Transmitter:
                 t_start = plan["slot"] + TX_TIMING[plan["mode"]]["offset"]
                 if time.time() < t_start - PTT_LEAD - 0.05:
                     continue
+                if (plan.get("key") != "wspr" and self.qso and plan["mode"] in ("FT8", "FT4")
+                        and getattr(self, "cycle_done", 0) < plan["slot"] - self.period() - 0.01
+                        and time.time() < plan["slot"] + TX_TIMING[plan["mode"]]["late"] - 0.6):
+                    continue  # Auswertung der Gegenperiode abwarten, sonst ginge die alte Nachricht raus
                 with self.lock:
                     if self.plan is not plan:
                         continue
@@ -683,7 +740,7 @@ class Transmitter:
             return "TX nicht freigegeben."
         self.e.rig.poll()
         if not self.e.rig.on_frequency(int(self.cfg["dial_hz"])):
-            return "IC-705 steht nicht auf der Frequenz in USB-D – nicht gesendet."
+            return f"{RIG_NAME} steht nicht auf der Frequenz in USB-D – nicht gesendet."
         return None
 
     def _transmit(self, plan: dict) -> None:
@@ -715,6 +772,7 @@ class Transmitter:
         note = "gesendet"
         meters: list[dict] = []
         try:
+            self._force_simplex()
             if not self._ptt(True):
                 raise RuntimeError("PTT ließ sich nicht einschalten.")
             while time.time() < t_audio and not self.halt_event.is_set():
@@ -765,7 +823,11 @@ class Transmitter:
                                           "alc": round(sum(m["alc"] for m in meters) / len(meters)),
                                           "swr": round(sum(m["swr"] for m in meters) / len(meters))}),
                 }
-                if note == "gesendet":
+                if note == "gesendet" and self._no_power(meters):
+                    note = "nicht gesendet – IC-705 meldet Po 0 % (Ablage, TX-Sperre oder Leistung 0?) – TX abgeschaltet"
+                    self.last_error = note
+                    self.cfg["tx_enabled"] = False
+                elif note == "gesendet":
                     adj = self._auto_adjust(meters)
                     self.last_meters["adjust"] = adj
             self.meter = None
@@ -787,7 +849,7 @@ class Transmitter:
             raise ValueError("Gleich steht eine Aussendung an – Test danach.")
         self.e.rig.poll()
         if not self.e.rig.on_frequency(int(self.cfg["dial_hz"])):
-            raise ValueError("IC-705 steht nicht auf der Frequenz in USB-D.")
+            raise ValueError(f"{RIG_NAME} steht nicht auf der Frequenz in USB-D.")
         threading.Thread(target=self._run_test, args=(seconds,), daemon=True).start()
 
     def _run_test(self, seconds: float) -> None:
@@ -808,6 +870,7 @@ class Transmitter:
         note = "SWR-Test gesendet"
         meters: list[dict] = []
         try:
+            self._force_simplex()
             if not self._ptt(True):
                 raise RuntimeError("PTT ließ sich nicht einschalten.")
             time.sleep(0.15)
@@ -854,6 +917,9 @@ class Transmitter:
                                           "swr": round(sum(m["swr"] for m in meters) / len(meters))}),
                 }
                 note += f" · SWR {mx['swr']:.1f} : 1 · Po {mx['po_pct']:.0f} % · ALC {mx['alc_pct']:.0f} %".replace(".", ",")
+                if self._no_power(meters):
+                    note += " · IC-705 hat nicht gesendet (Ablage, TX-Sperre oder Leistung 0?)"
+                    self.last_error = note
             else:
                 note += " · keine Messwerte"
             self.meter = None

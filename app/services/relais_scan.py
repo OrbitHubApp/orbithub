@@ -111,16 +111,28 @@ class RelaisScanner:
         return True
 
     # ------------------------------------------------------------------
+    @staticmethod
+    def _read_flag(cmd: str) -> bool:
+        """0/1-Antwort lesen; leere/kaputte Antworten (Funk-Hickser) kurz wiederholen."""
+        reply = ""
+        for _ in range(3):
+            reply = rig_control._command(cmd)
+            lines = [x.strip() for x in reply.splitlines() if x.strip()]
+            if lines and lines[0] in ("0", "1"):
+                return lines[0] == "1"
+            time.sleep(0.15)
+        raise RigControlError(f"keine gültige Antwort auf '{cmd}': {reply!r}")
+
     def _squelch_open(self) -> bool:
         if self._fresh:
             try:
-                return rig_control._command("l SQLFRESH").splitlines()[0].strip() == "1"
+                return self._read_flag("l SQLFRESH")
             except RigControlError as exc:
                 if "RPRT -11" not in str(exc):
                     raise
                 self._fresh = False
                 self._status.note = "kappanhang ohne SQLFRESH – Scan etwas langsamer"
-        return rig_control._command("l SQLSTAT").splitlines()[0].strip() == "1"
+        return self._read_flag("l SQLSTAT")
 
     async def _listen(self) -> bool:
         """Kurz horchen, ob auf dem gerade eingestellten Kanal ein Signal ist."""
@@ -167,6 +179,7 @@ class RelaisScanner:
                 await asyncio.to_thread(rig_control.set_repeater, "0")
             except RigControlError:
                 pass
+            errors = 0
             while True:
                 for i, r in enumerate(relais):
                     st.index = i
@@ -174,14 +187,24 @@ class RelaisScanner:
                     st.signal = False
                     st.resume_in = None
                     st.state = "scanning"
-                    await asyncio.to_thread(rig_control.set_frequency, round(float(r["rx_mhz"]) * 1e6))
-                    if self._cmd == "hold":
-                        self._cmd = None
-                        await self._hold(r)
-                        return
-                    if self._cmd == "skip":
-                        self._cmd = None
-                    heard = await self._listen()
+                    try:
+                        await asyncio.to_thread(rig_control.set_frequency, round(float(r["rx_mhz"]) * 1e6))
+                        if self._cmd == "hold":
+                            self._cmd = None
+                            await self._hold(r)
+                            return
+                        if self._cmd == "skip":
+                            self._cmd = None
+                        heard = await self._listen()
+                        errors = 0
+                    except RigControlError as exc:
+                        # einzelner Aussetzer: Kanal ueberspringen, erst nach mehreren in Folge aufgeben
+                        errors += 1
+                        logger.info("Relais-Scan: Aussetzer bei %s (%d): %s", r.get("call"), errors, exc)
+                        if errors >= 5:
+                            raise
+                        await asyncio.sleep(0.5)
+                        continue
                     if self._cmd == "hold":
                         self._cmd = None
                         await self._hold(r)
@@ -205,7 +228,10 @@ class RelaisScanner:
                             break
                         if left <= 0:
                             # nur weiter, wenn der Durchgang vorbei ist
-                            st.signal = await asyncio.to_thread(self._squelch_open)
+                            try:
+                                st.signal = await asyncio.to_thread(self._squelch_open)
+                            except RigControlError:
+                                st.signal = False  # Aussetzer -> einfach weiter
                             if not st.signal:
                                 break
                             st.resume_in = 0.0

@@ -1,0 +1,12 @@
+[Unit]
+Description=OrbitHub IC-7300 Netz-Audio (Q8B <-> Mac-Brücke)
+After=pipewire-pulse.service
+
+[Service]
+EnvironmentFile=%h/.config/orbithub-ic7300.env
+ExecStart=/usr/bin/python3 %h/orbithub/tools/ic7300/netaudio_7300.py
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=default.target

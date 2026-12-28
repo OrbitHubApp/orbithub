@@ -3,7 +3,7 @@
 [🇬🇧 English](README.md) | 🇩🇪 Deutsch
 
 <p align="center">
-  <img src="app/static/img/orbithub-mission-logo.png" alt="OrbitHub Logo" width="220">
+  <img src="app/static/img/orbithub-mission-logo.png" alt="OrbitHub Logo" width="360">
 </p>
 
 Selbst gehostete Webanwendung zur Vorhersage von Satellitenüberflügen für den Einsatz im Amateurfunk. OrbitHub berechnet alle Bahndaten lokal auf eigener Hardware (z. B. einem Raspberry Pi) – ohne dass Beobachtungsstandort oder Nutzungsdaten das eigene Netzwerk verlassen.
@@ -12,7 +12,7 @@ Im Zentrum steht die Frage, die sich jeder Satelliten-Beobachter stellt: Wann un
 
 ## Funktionen
 
-- **Übersicht** – Status der Anlage auf einen Blick: nächster Überflug mit Live-Countdown, Zustand der Bahndaten, Systemmetriken des Hosts.
+- **Übersicht** – Live-Globus mit allen aktiven Amateurfunk-Satelliten, Countdown bis zum nächsten hörbaren Überflug, zuletzt gehörtem Satelliten, dem ganzen Katalog als bewegtem Schwarm und dem Stand der Bahndaten.
 - **Satellitenkatalog** – durchsuchbare Liste aller verfügbaren Satelliten mit NORAD-ID.
 - **Überflüge** – Aufgangs-, Kulminations- und Untergangszeiten für einen gewählten Satelliten über einen einstellbaren Zeitraum, inklusive maximaler Elevation und Azimut.
 - **Karte** – interaktive Weltkarte mit Live-Position und Bodenspur, eigenem Standort und Sichtbarkeitsradius.
@@ -23,6 +23,9 @@ Im Zentrum steht die Frage, die sich jeder Satelliten-Beobachter stellt: Wann un
 - **IC-705** – Steuerung eines ICOM IC-705 über das Netzwerk (mit [kappanhang](https://github.com/nonoo/kappanhang) als rigctld-Brücke): automatische Doppler-Korrektur, passende Betriebsart je Transponder, manuelle Frequenzeingabe, Live-Anzeige des Geräts und Empfangston im Browser. Überflüge lassen sich anklicken und zeigen einen Polarplot mit Einschätzung der Hörbarkeit.
 - **AMSAT Live** – aktuelle Hörberichte von [status.amsat.org](https://status.amsat.org/): welche Satelliten zuletzt tatsächlich gehört wurden und in welcher Betriebsart, mit dem nächsten eigenen Überflug und einem Knopf, der den IC-705 auf Frequenz und Betriebsart einstellt. Mit der **Live-Beobachtung** läuft der IC-705 einfach mit: Jeder gemeldete Satellit wird automatisch eingestellt, sobald er über 10° steht – bei mehreren der höchste. Neue Satelliten mit vorläufiger SatNOGS-Nummer werden automatisch zugeordnet.
 - **Digitale Betriebsarten** – FT8, FT4 und WSPR mit dem IC-705 empfangen und senden, direkt im Browser. Dekodiert wird mit den WSJT-X-Decodern; QSOs laufen wie in WSJT-X (Doppelklick, Auto-Sequenz bis 73, ADIF-Logbuch). Großes Display mit Frequenz, Po/ALC/SWR, QSO-Feld (Rufzeichen, Land, Entfernung, Rapporte, laufende Aussendung), Bandaktivität mit Bandwechsel-Markierung und Wasserfall. Automatischer Pegel über die ALC je Band, SWR-Test-Knopf, STOP/Esc, Probelauf ohne PTT. Spots gehen auf Wunsch an PSK Reporter und WSPRnet.
+- **Automatische Verfolgung** – ein Knopf, und das Funkgerät stellt nacheinander jeden gemeldeten Satelliten ein, mit Doppler-Korrektur, automatischer Rauschsperre und Umschaltung zwischen Satelliten und Frequenzen.
+- **Relaisbetrieb** – Relaisliste (Daten: DL3EL) mit Umkreis, Bandfilter, Ablage, Ton und Scan.
+- **IC-7300** – zweites Funkgerät über eine Brücke auf dem Mac (USB), mit Tuner, Leistungsgrenze und digitalen Betriebsarten. Einrichtung mit den Skripten in `tools/ic7300/`.
 - **Historie** – Änderungsprotokoll der Anwendung selbst.
 
 ## Technik

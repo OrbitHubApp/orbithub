@@ -4,12 +4,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#DDDFDA">
+<meta name="theme-color" content="#9FDCC3">
 <meta name="description" content="Satellite Orbit Data for Amateur Radio">
 <title>{% block title %}OrbitHub{% endblock %}</title>
-<link rel="icon" type="image/png" href="{{ url_for('static', path='img/orbithub-mission-logo.png') }}">
+<link rel="icon" type="image/svg+xml" href="{{ url_for('static', path='favicon/favicon.svg') }}?v=2">
+<link rel="alternate icon" type="image/png" sizes="32x32" href="{{ url_for('static', path='favicon/icon-32.png') }}?v=2">
+<link rel="apple-touch-icon" href="{{ url_for('static', path='favicon/apple-touch-icon.png') }}?v=2">
 <link rel="manifest" href="{{ url_for('static', path='favicon/site.webmanifest') }}">
-<link rel="stylesheet" href="{{ url_for('static', path='css/polaris.css') }}?v={{ version }}-iss4">
+<link rel="stylesheet" href="{{ url_for('static', path='css/polaris.css') }}?v={{ version }}-globus12">
+<link rel="stylesheet" href="{{ url_for('static', path='css/rigs.css') }}?v={{ version }}-globus12">
 {% block head %}{% endblock %}
 <style>
 #page-loading-overlay {
@@ -21,7 +24,7 @@
   justify-content: center;
   flex-direction: column;
   gap: 16px;
-  background: rgba(221, 223, 218, 0.92);
+  background: rgba(189, 232, 216, 0.92);
   backdrop-filter: blur(2px);
 }
 #page-loading-overlay.is-active {
@@ -31,13 +34,13 @@
   width: 48px;
   height: 48px;
   border-radius: 50%;
-  border: 4px solid rgba(15, 18, 21, 0.2);
-  border-top-color: #0A7C8C;
+  border: 4px solid rgba(11, 70, 69, 0.22);
+  border-top-color: #0B4645;
   animation: page-loading-spin 0.8s linear infinite;
 }
 #page-loading-overlay .page-loading-text {
-  color: #191D21;
-  font-size: 1rem;
+  color: #072E2E;
+  font-size: 15px;
   font-weight: 600;
   letter-spacing: 0.02em;
   text-align: center;
@@ -49,6 +52,7 @@
   }
 }
 </style>
+<link rel="stylesheet" href="{{ url_for('static', path='css/globus.css') }}?v={{ version }}-g18">
 </head>
 <body data-refresh-seconds="{{ refresh_seconds | default(60) }}" data-time-display="{{ observer.time_display }}">
 
@@ -67,7 +71,7 @@
 
 <aside class="sidebar mission-sidebar" id="sidebar">
 <a class="mission-brand" href="/" aria-label="{{ t('nav.home_aria') }}">
-<img src="{{ url_for('static', path='img/orbithub-mission-logo.png') }}" alt="OrbitHub – Satellite Orbit Data for Amateur Radio">
+{% with logo_id = "menue" %}{% include "_logo.html" %}{% endwith %}
 <div class="sidebar-brand-operator">by <strong>DL7AG</strong></div>
 </a>
 
@@ -77,79 +81,92 @@
 <span>{{ t('nav.dashboard') }}</span>
 </a>
 
+<div class="nav-group nav-group-radio nav-group-sat" role="group" aria-label="{{ t('nav.group_sat') }}">
+<div class="nav-group-label">{{ t('nav.group_sat') }}</div>
+<a class="nav-item {% block nav_passes %}{% endblock %}" href="/passes">
+<span class="nav-icon">⁁</span>
+<span>{{ t('nav.passes') }}</span>
+</a>
 <a class="nav-item {% block nav_satellites %}{% endblock %}" href="/satellites">
 <span class="nav-icon">◈</span>
 <span>{{ t('nav.satellites') }}</span>
 <span class="nav-count">{{ nav_satellite_count() }}</span>
 </a>
-
 <a class="nav-item {% block nav_new_satellites %}{% endblock %}" href="/new-satellites">
 <span class="nav-icon">*</span>
 <span>{{ t('nav.new_satellites') }}</span>
 <span class="nav-count">{{ nav_new_satellite_count() }}</span>
 </a>
-
 <a class="nav-item {% block nav_map %}{% endblock %}" href="/map">
 <span class="nav-icon">◎</span>
 <span>{{ t('nav.map') }}</span>
 </a>
-
-<a class="nav-item {% block nav_sources %}{% endblock %}" href="/sources">
-<span class="nav-icon">◉</span>
-<span>{{ t('nav.sources') }}</span>
-</a>
-
-<a class="nav-item {% block nav_passes %}{% endblock %}" href="/passes">
-<span class="nav-icon">⁁</span>
-<span>{{ t('nav.passes') }}</span>
-</a>
-
 <a class="nav-item {% block nav_amsat %}{% endblock %}" href="/amsat">
 <span class="nav-icon">📡</span>
 <span>{{ t('nav.amsat') }}</span>
 </a>
+</div>
 
+<div class="nav-group nav-group-radio nav-group-visual" role="group" aria-label="{{ t('nav.group_visual') }}">
+<div class="nav-group-label">{{ t('nav.group_visual') }}</div>
 <a class="nav-item {% block nav_visibility %}{% endblock %}" href="/visibility">
 <span class="nav-icon">☉</span>
-<span>{{ t('nav.visibility') }}</span>
+<span>{{ t('nav.visibility_item') }}</span>
 </a>
+</div>
 
-<div class="nav-group nav-group-radio" role="group" aria-label="{{ t('nav.group_radio') }}">
+<div class="nav-group nav-group-radio nav-group-digital" role="group" aria-label="{{ t('nav.group_digital') }}">
+<div class="nav-group-label">{{ t('nav.group_digital') }}</div>
+<a class="nav-item {% block nav_digital %}{% endblock %}" href="/digital">
+<span class="nav-icon">〰</span>
+<span>{{ t('nav.digital_item') }}</span>
+</a>
+</div>
+
+<div class="nav-group nav-group-radio nav-group-radio-ops" role="group" aria-label="{{ t('nav.group_radio') }}">
 <div class="nav-group-label">{{ t('nav.group_radio') }}</div>
+<div id="rig-switch" class="rig-switch"></div>
 <a class="nav-item {% block nav_ic705 %}{% endblock %}" href="/ic705">
 <span class="nav-icon">📻</span>
 <span>{{ t('nav.ic705') }}</span>
 </a>
-<a class="nav-item {% block nav_digital %}{% endblock %}" href="/digital">
-<span class="nav-icon">〰</span>
-<span>{{ t('nav.digital') }}</span>
+<a class="nav-item {% block nav_relais %}{% endblock %}" href="/relais">
+<span class="nav-icon">⇅</span>
+<span>{{ t('nav.relais') }}</span>
+</a>
+<a class="nav-item {% block nav_rigs %}{% endblock %}" href="/rigs">
+<span class="nav-icon">⚙</span>
+<span>Funkgeräte</span>
 </a>
 </div>
 
+<div class="nav-group nav-group-radio nav-group-system" role="group" aria-label="{{ t('nav.group_system') }}">
+<div class="nav-group-label">{{ t('nav.group_system') }}</div>
+<a class="nav-item {% block nav_sources %}{% endblock %}" href="/sources">
+<span class="nav-icon">◉</span>
+<span>{{ t('nav.sources') }}</span>
+</a>
 <a class="nav-item {% block nav_downloads %}{% endblock %}" href="/downloads">
 <span class="nav-icon">⇩</span>
 <span>{{ t('nav.downloads') }}</span>
 </a>
-
 <a class="nav-item {% block nav_statistics %}{% endblock %}" href="/statistics">
 <span class="nav-icon">↗</span>
 <span>{{ t('nav.statistics') }}</span>
 </a>
-
 <a class="nav-item {% block nav_settings %}{% endblock %}" href="/settings">
 <span class="nav-icon">⚙</span>
 <span>{{ t('nav.settings') }}</span>
 </a>
-
 <a class="nav-item {% block nav_history %}{% endblock %}" href="/history">
 <span class="nav-icon">◷</span>
 <span>{{ t('nav.history') }}</span>
 </a>
-
 <a class="nav-item {% block nav_about %}{% endblock %}" href="/about">
 <span class="nav-icon">i</span>
 <span>{{ t('nav.about') }}</span>
 </a>
+</div>
 
 <div class="nav-divider"></div>
 
@@ -256,7 +273,7 @@
 <footer class="mission-footer">
 
 <div class="footer-brand">
-<img src="{{ url_for('static', path='img/orbithub-mission-logo.png') }}" alt="OrbitHub">
+{% with logo_id = "fuss" %}{% include "_logo.html" %}{% endwith %}
 </div>
 
 <div class="footer-developer">
@@ -307,7 +324,9 @@ window.OrbitI18n = {
 };
 </script>
 
-<script src="{{ url_for('static', path='js/dashboard.js') }}?v={{ version }}"></script>
+<script>window.ORBIT_RIG_AUDIO_PORT = {{ active_rig().audio_port }};</script>
+<script src="{{ url_for('static', path='js/rigs.js') }}?v={{ version }}-globus12"></script>
+<script src="{{ url_for('static', path='js/dashboard.js') }}?v={{ version }}-globus12"></script>
 
 <script>
 (function () {
@@ -368,6 +387,7 @@ window.addEventListener("pageshow", hideOverlay);
 })();
 </script>
 
+<script src="{{ url_for('static', path='js/motion.js') }}?v={{ version }}-g18"></script>
 {% block scripts %}{% endblock %}
 </body>
 </html>

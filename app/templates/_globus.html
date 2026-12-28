@@ -1,0 +1,65 @@
+{# Live-Globus: Startseite und Ueberfluege #}
+{% set gl_obs = observer_settings() %}
+{% set gl_de = lang() == 'de' %}
+<section class="globus" id="globus" data-pause-auto-refresh data-lang="{{ lang() }}" data-focus="{{ globus_focus | default('') }}" data-lat="{{ gl_obs.latitude_deg }}" data-lon="{{ gl_obs.longitude_deg }}" data-land="{{ url_for('static', path='vendor/land-110m.json') }}">
+<div class="globus-text" id="globus-text">
+<h2 id="globus-titel"></h2>
+<div class="globus-zeit" id="globus-zeit">&nbsp;</div>
+<p id="globus-satz"></p>
+<p class="globus-qrg" id="globus-qrg"></p>
+<div class="globus-links">
+<a id="globus-funk" class="globus-knopf" href="/ic705">{{ 'Am Funkgerät öffnen' if gl_de else 'Open on the radio' }}</a>
+<a id="globus-pass" class="globus-knopf leise" href="/passes">{{ 'Überflüge' if gl_de else 'Passes' }}</a>
+<button type="button" id="globus-melden" class="globus-knopf leise" hidden>{{ 'Bei AMSAT melden' if gl_de else 'Report to AMSAT' }}</button>
+</div>
+</div>
+<div class="globus-liste">
+<h3>{{ 'Jetzt und demnächst hörbar' if gl_de else 'Audible now and soon' }}</h3>
+<div class="globus-letzter" id="globus-letzter" hidden>
+<div class="gl-kopf"><span>{{ 'Zuletzt gehört' if gl_de else 'Last heard' }}</span><span id="globus-l-seit"></span></div>
+<div class="gl-name"><strong id="globus-l-name"></strong><span id="globus-l-qrg"></span></div>
+<p id="globus-l-info"></p>
+<button type="button" id="globus-l-melden" class="globus-knopf">{{ 'Bei AMSAT melden' if gl_de else 'Report to AMSAT' }}</button>
+</div>
+<div id="globus-liste"></div>
+</div>
+<div class="globus-bild">
+<canvas role="img" aria-label="{{ 'Erdkugel mit den gerade hörbaren Satelliten' if gl_de else 'Globe with the satellites that can be heard now' }}"></canvas>
+<div class="globus-legende">
+<span><i class="rot"></i>{{ 'jetzt hörbar' if gl_de else 'audible now' }}</span>
+<span><i></i>{{ 'unterwegs' if gl_de else 'on its way' }}</span>
+<span><i class="nacht"></i>{{ 'Nachtseite' if gl_de else 'night side' }}</span>
+</div>
+<div class="globus-rig">
+<strong id="globus-rig">IC-705</strong>
+<div class="globus-vfo" id="globus-vfo">–</div>
+<span id="globus-mode"></span>
+<div class="globus-freq" id="globus-freq" role="group" aria-label="{{ 'Frequenz des Satelliten wählen' if gl_de else 'Choose a frequency of this satellite' }}" hidden></div>
+<div class="globus-wahl" id="globus-wahl" role="group" aria-label="{{ 'Hörbaren Satelliten wählen' if gl_de else 'Choose an audible satellite' }}" hidden></div>
+<p id="globus-autotext" hidden></p>
+<button type="button" class="globus-auto" id="globus-auto" aria-pressed="false">{{ 'Alle automatisch verfolgen' if gl_de else 'Track all automatically' }}</button>
+</div>
+<button type="button" class="globus-heim" id="globus-heim" hidden>{{ 'Zurück nach' if gl_de else 'Back to' }} {{ gl_obs.qth_name }}</button>
+</div>
+</section>
+<dialog class="globus-dialog" id="globus-dialog" aria-labelledby="globus-d-titel">
+<form method="get" action="https://status.amsat.org/submit.php" target="_blank" id="globus-form">
+<h2 id="globus-d-titel">{{ 'Empfang bei AMSAT melden' if gl_de else 'Report reception to AMSAT' }}</h2>
+<input type="hidden" name="SatSubmit" value="yes"><input type="hidden" name="SatYear"><input type="hidden" name="SatMonth"><input type="hidden" name="SatDay">
+<label class="breit"><span>{{ 'Satellit und Betriebsart' if gl_de else 'Satellite and mode' }}</span><select name="SatName" required></select></label>
+<fieldset class="breit"><legend>{{ 'Was hast du gehört?' if gl_de else 'What did you hear?' }}</legend>
+<label><input type="radio" name="SatReport" value="Heard" checked> {{ 'aktiv gehört' if gl_de else 'heard active' }}</label>
+<label><input type="radio" name="SatReport" value="Telemetry Only"> {{ 'nur Bake oder Telemetrie' if gl_de else 'telemetry or beacon only' }}</label>
+<label><input type="radio" name="SatReport" value="Not Heard"> {{ 'nicht gehört' if gl_de else 'not heard' }}</label></fieldset>
+<label><span>{{ 'Datum (UTC)' if gl_de else 'Date (UTC)' }}</span><input type="date" id="globus-d-datum" required></label>
+<label><span>{{ 'Uhrzeit (UTC)' if gl_de else 'Time (UTC)' }}</span><input type="text" name="SatTime" inputmode="numeric" pattern="([01]?[0-9]|2[0-3]):[0-5][0-9]" placeholder="HH:MM" required></label>
+<label><span>{{ 'Rufzeichen' if gl_de else 'Callsign' }}</span><input type="text" name="SatCall" value="{{ gl_obs.callsign }}" required></label>
+<label><span>Locator</span><input type="text" name="SatGridSquare" value="{{ gl_obs.locator }}"></label>
+<p class="breit">{{ 'Es öffnet sich die Kontrollseite von AMSAT. Gemeldet wird erst, wenn du dort auf „Yes“ klickst.' if gl_de else 'This opens the AMSAT confirmation page. Nothing is reported until you click “Yes” there.' }}</p>
+<div class="breit globus-links"><button type="submit" class="globus-knopf">{{ 'Weiter zu AMSAT' if gl_de else 'Continue to AMSAT' }}</button><button type="button" class="globus-knopf leise" id="globus-d-zu">{{ 'Abbrechen' if gl_de else 'Cancel' }}</button></div>
+</form>
+</dialog>
+<script src="{{ url_for('static', path='vendor/d3-array.min.js') }}"></script>
+<script src="{{ url_for('static', path='vendor/d3-geo.min.js') }}"></script>
+<script src="{{ url_for('static', path='vendor/topojson-client.min.js') }}"></script>
+<script src="{{ url_for('static', path='js/globus.js') }}?v={{ version }}-g18" defer></script>

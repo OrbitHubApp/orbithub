@@ -35,6 +35,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import threading
 import logging
 import time
 from dataclasses import dataclass, field
@@ -42,6 +43,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Awaitable, Callable
 
+from app.services.rig_control import rig_control
 from app.services.rig_tracking import tracking_session
 
 logger = logging.getLogger(__name__)
@@ -69,6 +71,8 @@ class LiveObserverStatus:
     switches: int = 0
     # Von Hand festgehaltener Satellit (Schluessel), None = automatisch
     pinned_key: str | None = None
+    # Rauschsperre geschlossen, weil gerade kein Satellit hoerbar ist
+    muted: bool = False
     error: str | None = None
 
 
@@ -84,6 +88,13 @@ class LiveObserver:
         self._pinned_key: str | None = None
         self._candidates: list[dict[str, Any]] = []
         self._wake: asyncio.Event | None = None
+        # Zuletzt verfolgt: NORAD-Nummer -> Unixzeit (fuer "Zuletzt gehoert" am Globus)
+        self._heard_file = state_file.with_name("live-heard.json")
+        self.heard: dict[str, float] = self._load_heard()
+        # Rauschsperre vor dem Stummschalten (ueberlebt einen Neustart)
+        self._mute_file = state_file.with_name("live-mute.json")
+        self._sql_before, self._sql_open = self._load_mute()
+        self._muted: bool | None = None
 
     @property
     def status(self) -> LiveObserverStatus:
@@ -104,6 +115,73 @@ class LiveObserver:
         except OSError as exc:
             logger.warning("Live-Beobachtung: Zustand nicht gespeichert: %r", exc)
 
+    # -------------------------------------------------------------- Rauschsperre
+    def _load_mute(self) -> tuple[int | None, int]:
+        try:
+            saved = json.loads(self._mute_file.read_text(encoding="utf-8"))
+            return int(saved["squelch"]), int(saved.get("open", 0))
+        except (OSError, ValueError, KeyError, TypeError):
+            return None, 0
+
+    def _keep_mute(self) -> None:
+        try:
+            if self._sql_before is None:
+                self._mute_file.unlink(missing_ok=True)
+            else:
+                self._mute_file.write_text(json.dumps({"squelch": self._sql_before, "open": self._sql_open}), encoding="utf-8")
+        except OSError as exc:
+            logger.warning("Live-Beobachtung: Rauschsperre nicht gemerkt: %r", exc)
+
+    @staticmethod
+    def _rig() -> Any:
+        client = rig_control.current
+        return client() if callable(client) else client
+
+    def _set_mute(self, rig: Any, on: bool) -> None:
+        """Satellit hoerbar -> Rauschsperre auf, sonst zu. Gestellt wird nur
+        beim Wechsel; dreht der Nutzer im Durchgang selbst, gilt sein Wert auch
+        fuer die naechsten Satelliten."""
+        if self._muted is on:
+            return
+        try:
+            level = int(rig.get_meter()["sql_raw"])
+            if self._sql_before is None:
+                self._sql_before = level
+            elif on and self._muted is False and level < 250:
+                self._sql_open = level
+            self._keep_mute()
+            rig.set_squelch_raw(255 if on else self._sql_open)
+            self._muted = on
+        except Exception as exc:  # noqa: BLE001 - Geraet aus oder nicht erreichbar
+            logger.info("Live-Beobachtung: Rauschsperre nicht gesetzt: %r", exc)
+
+    def _restore_squelch(self, rig: Any) -> None:
+        """Automatik beendet: Einstellung von vorher zurueck."""
+        before, self._sql_before, self._sql_open, self._muted = self._sql_before, None, 0, None
+        try:
+            if before is not None:
+                rig.set_squelch_raw(before)
+        except Exception as exc:  # noqa: BLE001
+            logger.info("Live-Beobachtung: Rauschsperre nicht zurueckgestellt: %r", exc)
+        self._keep_mute()
+
+    def _load_heard(self) -> dict[str, float]:
+        try:
+            data = json.loads(self._heard_file.read_text(encoding="utf-8"))
+            return {str(k): float(v) for k, v in data.items()}
+        except (OSError, ValueError, AttributeError, TypeError):
+            return {}
+
+    def _remember(self, norad_id: str) -> None:
+        now = time.time()
+        fresh = now - self.heard.get(norad_id, 0) > 30
+        self.heard = {k: v for k, v in self.heard.items() if now - v < 172800} | {norad_id: now}
+        if fresh:
+            try:
+                self._heard_file.write_text(json.dumps(self.heard), encoding="utf-8")
+            except OSError as exc:
+                logger.warning("Live-Beobachtung: Verlauf nicht gespeichert: %r", exc)
+
     def saved_state(self) -> dict[str, Any]:
         try:
             data = json.loads(self._state_file.read_text(encoding="utf-8"))
@@ -113,7 +191,7 @@ class LiveObserver:
 
     # ------------------------------------------------------------ Start/Stop
     def start(self, hours: int, provider: CandidateProvider) -> None:
-        self.stop(stop_tracking=False, persist=False)
+        self.stop(stop_tracking=False, persist=False, unmute=False)
         self._provider = provider
         self._variant_choice = {}
         self._custom_variant = {}
@@ -128,7 +206,10 @@ class LiveObserver:
         self._save_state()
         self._task = asyncio.create_task(self._loop())
 
-    def stop(self, *, stop_tracking: bool = True, persist: bool = True) -> None:
+    def stop(self, *, stop_tracking: bool = True, persist: bool = True, unmute: bool = True) -> None:
+        if unmute and self._sql_before is not None:
+            # Geraet jetzt festhalten: gleich danach kann umgeschaltet werden
+            threading.Thread(target=self._restore_squelch, args=(self._rig(),), daemon=True).start()
         was_active = self.active
         if self._task is not None and not self._task.done():
             self._task.cancel()
@@ -278,8 +359,11 @@ class LiveObserver:
                             for k in ("key", "name", "mode", "el", "az", "rig_mode", "downlink_hz", "set")
                         }
                         self._status.current["norad_id"] = candidate["norad_id"]
+                        self._remember(candidate["norad_id"])
                         self._status.current["variants"] = self._variant_list(candidate, variant["key"])
 
+                    await asyncio.to_thread(self._set_mute, self._rig(), choice is None)
+                    self._status.muted = bool(self._muted)
                     self._status.next_up = self._next_up(candidates, audible)
                     self._status.error = None
                 except Exception as exc:  # noqa: BLE001 - der Loop soll weiterlaufen

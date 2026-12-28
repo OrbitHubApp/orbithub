@@ -1,0 +1,14 @@
+[Unit]
+Description=OrbitHub IC-7300 Audio-Stream (MP3 über HTTP, Port 8769)
+After=ic7300-netaudio.service pipewire-pulse.service
+Wants=ic7300-netaudio.service
+
+[Service]
+Environment=AUDIO_SOURCE=ic7300_rx.monitor
+Environment=AUDIO_PORT=8769
+ExecStart=/usr/bin/python3 %h/orbithub/tools/rig/audio_stream_server.py
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=default.target

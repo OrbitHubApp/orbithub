@@ -25,15 +25,8 @@ crossorigin=""
 {% endblock %}
 
 {% block content %}
-<section class="mission-hero">
-<div>
-<div class="eyebrow">{{ t('passes.hero_eyebrow') }}</div>
-<h2>{{ t('passes.hero_heading') }}</h2>
-<p>
-{{ t('passes.hero_intro') }}
-</p>
-</div>
-</section>
+{% set globus_focus = selected_satellite.norad_id if selected_satellite else "" %}
+{% include "_globus.html" %}
 
 <section class="source-summary-card visibility-bright-panel">
 <span>{{ t('passes.favorites_panel_label') }}</span>
@@ -330,7 +323,9 @@ data-observer-lat="{{ observer_latitude_deg }}"
 data-observer-lon="{{ observer_longitude_deg }}"
 data-observer-name="{{ observer_name }} ({{ observer_locator }})"
 ></div>
+<div class="bahnkarte" id="bahnkarte"><p></p><button type="button" aria-pressed="true">{{ 'Überflug' if lang() == 'de' else 'Pass' }}</button><button type="button" aria-pressed="false" hidden>{{ 'Satellit jetzt' if lang() == 'de' else 'Satellite now' }}</button></div>
 </div>
+<script src="{{ url_for('static', path='js/bahnkarte.js') }}?v={{ version }}-g18" defer></script>
 {% else %}
 <div class="satellite-empty-block">
 <strong>{{ t('passes.no_passes_found_title') }}</strong>

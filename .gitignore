@@ -23,3 +23,5 @@ data/*.tle
 data/*.jsonl
 !data/observer-settings.example.json
 certs/
+data/ic7300-start.*
+tools/ic7300/patch_*.py

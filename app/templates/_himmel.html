@@ -1,0 +1,51 @@
+{# Startseite: Katalog als Schwarm, Stand der Bahndaten, TinyGS #}
+{% set hd = lang() == 'de' %}
+<section class="himmel" id="himmel" data-lang="{{ lang() }}" data-land="{{ url_for('static', path='vendor/land-110m.json') }}">
+<article class="himmel-schwarm">
+<div class="himmel-kopf">
+<h2><strong id="himmel-zahl">{{ records|fmt_number }}</strong> {{ 'Objekte kreisen gerade über uns' if hd else 'objects are in orbit right now' }}</h2>
+</div>
+<div class="himmel-bild"><canvas id="himmel-erde" aria-hidden="true"></canvas><canvas id="himmel-punkte" role="img" aria-label="{{ 'Alle Objekte des Satellitenkatalogs auf ihren Bahnen um die Erde' if hd else 'All catalogued objects on their orbits around Earth' }}"></canvas></div>
+<div class="himmel-gruppen" id="himmel-gruppen" role="group" aria-label="{{ 'Gruppe hervorheben' if hd else 'Highlight a group' }}"></div>
+<p>{{ 'Zeitraffer: 1 Sekunde entspricht 1 Minute. Die Höhen sind gestaucht, damit auch der geostationäre Ring in 36.000 km Höhe ins Bild passt.' if hd else 'Time lapse: 1 second equals 1 minute. Altitudes are compressed so the geostationary ring at 36,000 km fits in.' }}</p>
+</article>
+<article class="himmel-stand">
+<h2>{{ 'Bahndaten' if hd else 'Orbit data' }}</h2>
+<div class="himmel-uhr">
+<svg viewBox="0 0 160 160" role="img" aria-label="{{ 'Zeit bis zur nächsten Aktualisierung' if hd else 'Time until the next update' }}"><circle class="spur" cx="80" cy="80" r="68"/><circle class="rest" id="himmel-ring" cx="80" cy="80" r="68" pathLength="100" transform="rotate(-90 80 80)"/><g id="himmel-striche"></g></svg>
+<div><span>{{ 'nächstes Update' if hd else 'next update' }}</span><strong id="himmel-naechstes">–</strong></div>
+</div>
+<div class="himmel-text">
+<div class="himmel-quelle">{{ source }}</div>
+<p id="himmel-alter"></p>
+<p>{{ '%s KiB in %s geladen'|format(file_size_kib|fmt_number(0), duration_text|replace('.', ',', 1)) if hd else '%s KiB loaded in %s'|format(file_size_kib|fmt_number(0), duration_text) }}</p>
+{% if source != preferred_source %}<p class="himmel-warnung">{{ 'Ersatzquelle aktiv, bevorzugt ist' if hd else 'Fallback in use, preferred source is' }} {{ preferred_source }}.</p>{% endif %}
+<p class="himmel-warnung" id="himmel-fehler" hidden></p>
+</div>
+<dl class="himmel-bilanz">
+<div><dt>{{ 'neu' if hd else 'new' }}</dt><dd>{{ new_satellites|fmt_number }}</dd></div>
+<div><dt>{{ 'geändert' if hd else 'changed' }}</dt><dd>{{ updated_satellites|fmt_number }}</dd></div>
+<div><dt>{{ 'entfernt' if hd else 'removed' }}</dt><dd>{{ removed_satellites|fmt_number }}</dd></div>
+</dl>
+<button class="update-dataset-button" id="update-dataset-button" type="button"><span class="update-button-label">{{ t('dashboard.update_dataset') }}</span></button>
+<div class="dataset-update-status" id="dataset-update-status" role="status" aria-live="polite"></div>
+</article>
+{% if tinygs_stations %}
+<article class="himmel-tinygs">
+<h2>{{ 'Deine TinyGS-Stationen' if hd else 'Your TinyGS stations' }}</h2>
+{% for station in tinygs_stations %}
+<a href="{{ station.page_url }}" target="_blank" rel="noopener">
+<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 22v22M15 44h18M24 30l-7 14M24 30l7 14" class="mast"/><circle cx="24" cy="18" r="4"/><path class="welle" d="M16.5 25.500a10.6 10.6 0 0 1 0-15M31.5 10.500a10.6 10.6 0 0 1 0 15"/><path class="welle zwei" d="M11.3 30.700a18 18 0 0 1 0-25.400M36.7 5.300a18 18 0 0 1 0 25.4"/></svg>
+<strong>{{ station.station_name }}</strong><span>{{ 'Station öffnen' if hd else 'Open station' }}</span>
+</a>
+{% endfor %}
+</article>
+{% endif %}
+</section>
+<nav class="himmel-links" aria-label="{{ t('dashboard.services_aria') }}">
+<a href="http://orbithubapp.de" target="_blank" rel="noopener">{{ t('dashboard.website') }}</a>
+<a href="https://github.com/OrbitHubApp/orbithub" target="_blank" rel="noopener">GitHub</a>
+<a href="/info">{{ t('dashboard.info_contact') }}</a>
+<a href="https://ko-fi.com/orbithub" target="_blank" rel="noopener">Ko-fi</a>
+</nav>
+<script src="{{ url_for('static', path='js/himmel.js') }}?v={{ version }}-h2" defer></script>

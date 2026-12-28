@@ -1,5 +1,5 @@
 from dataclasses import asdict
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 import json
 from pathlib import Path
@@ -70,6 +70,7 @@ from app.models.tle_record import TLERecord
 from app.services.satnogs_tle import fetch_and_save_satnogs_tles, load_satnogs_tles, satnogs_record
 from app.services.rig_tracking import tracking_session
 from app.services.relais_scan import relais_scanner
+from app.services import relais_dl3el
 from app.services import digimode
 from app.services.live_observer import MIN_ELEVATION_DEG as LIVE_MIN_ELEVATION_DEG, live_observer
 from app.services.tinygs_aliases import (
@@ -3108,13 +3109,24 @@ async def rig_state() -> dict:
 _RELAIS_FILE = Path(__file__).resolve().parent / "data" / "relais_berlin.json"
 
 
-@app.get("/api/rig/relais")
-async def rig_relais_list() -> dict:
-    """FM-Relais-Speicherliste (Berlin + Umland) fuer den Handbetrieb."""
+def _load_relais_data(force: bool = False) -> dict:
+    """Relaisliste um den eigenen Locator (relais.dl3el.de, taeglich), sonst die
+    mitgelieferte Berliner Liste als Rueckfall."""
+    data = relais_dl3el.load_relais(load_observer_settings().locator, force=force)
+    if data and data.get("relais"):
+        return data
     try:
-        return json.loads(_RELAIS_FILE.read_text(encoding="utf-8"))
+        fallback = json.loads(_RELAIS_FILE.read_text(encoding="utf-8"))
     except (OSError, ValueError) as exc:
         raise HTTPException(status_code=500, detail=f"Relaisliste nicht lesbar: {exc}") from exc
+    fallback.setdefault("source", "mitgelieferte Liste Berlin + Umland")
+    return fallback
+
+
+@app.get("/api/rig/relais")
+async def rig_relais_list(refresh: bool = False) -> dict:
+    """FM-Relais rund um den eigenen QTH-Locator fuer den Relaisbetrieb."""
+    return await asyncio.to_thread(_load_relais_data, refresh)
 
 
 @app.post("/api/rig/scan/start")
@@ -3125,15 +3137,23 @@ async def rig_scan_start(request: Request) -> dict:
     except ValueError:
         payload = {}
     band = str(payload.get("band") or "all")
-    try:
-        relais = json.loads(_RELAIS_FILE.read_text(encoding="utf-8")).get("relais", [])
-    except (OSError, ValueError) as exc:
-        raise HTTPException(status_code=500, detail=f"Relaisliste nicht lesbar: {exc}") from exc
+    relais = (await asyncio.to_thread(_load_relais_data)).get("relais", [])
     if band != "all":
         relais = [r for r in relais if r.get("band") == band]
+    try:
+        max_km = float(payload.get("max_km") or 0)
+    except (TypeError, ValueError):
+        max_km = 0
+    if max_km > 0:
+        relais = [r for r in relais if r.get("dist_km") is not None and float(r["dist_km"]) <= max_km]
     if not relais:
         raise HTTPException(status_code=400, detail="Keine Relais für diese Auswahl.")
-    relais = sorted(relais, key=lambda r: float(r.get("rx_mhz") or 0))
+    # Mehrere Relais auf derselben Frequenz nur einmal abhoeren (das naechste
+    # zaehlt) - sonst haelt der Scan auf einem Signal mehrfach hintereinander an.
+    by_freq: dict[int, dict] = {}
+    for r in sorted(relais, key=lambda r: float(r["dist_km"]) if r.get("dist_km") is not None else 1e9):
+        by_freq.setdefault(round(float(r.get("rx_mhz") or 0) * 1e4), r)
+    relais = sorted(by_freq.values(), key=lambda r: float(r.get("rx_mhz") or 0))
 
     def _meter() -> dict:
         return rig_control.get_meter()
@@ -3142,7 +3162,10 @@ async def rig_scan_start(request: Request) -> dict:
         meter = await asyncio.to_thread(_meter)
     except RigControlError as exc:
         raise HTTPException(status_code=502, detail=f"IC-705 nicht erreichbar: {exc}") from exc
-    if meter.get("sql_raw", 0) == 0 or meter.get("sql_open"):
+    # Offene Sperre bei Stufe > 0 kann auch ein echtes Signal auf der gerade
+    # eingestellten Frequenz sein (z. B. laufendes QSO) - dann trotzdem scannen.
+    sql_raw = meter.get("sql_raw", 0)
+    if sql_raw == 0 or (meter.get("sql_open") and meter.get("s_raw", 0) < 40):
         raise HTTPException(
             status_code=409,
             detail="Rauschsperre ist offen – der Scan würde auf jedem Relais anhalten. "
@@ -3421,6 +3444,21 @@ async def ic705_page(request: Request, satellite: str | None = None):
 
 # ------------------------------------------------- Digitale Betriebsarten ---
 
+@app.get("/relais")
+async def relais_page(request: Request):
+    """Relaisbetrieb: FM-Relais-Liste, Handbetrieb (Ablage/Ton) und Relais-Scan."""
+    return templates.TemplateResponse(
+        name="relais.html",
+        context={
+            "request": request,
+            "app_name": APP_NAME,
+            "app_slogan": APP_SLOGAN,
+            "version": VERSION,
+            "codename": CODENAME,
+        },
+    )
+
+
 @app.get("/digital")
 async def digital_page(request: Request):
     """FT8 / FT4 / WSPR mit dem IC-705 (Digimode-Dienst auf dem Host)."""
@@ -3472,6 +3510,7 @@ async def rig_reconnect() -> dict:
     dial = int(rig.get("dial_hz") or 0)
     if rig.get("running") and dial:
         def _retune() -> int:
+            _digimode_simplex()
             rig_control.set_mode("PKTUSB", 3000)
             rig_control.set_frequency(dial)
             time.sleep(0.4)
@@ -3482,6 +3521,15 @@ async def rig_reconnect() -> dict:
         except RigControlError as exc:
             note += f" Frequenz konnte nicht gesetzt werden: {exc}"
     return {"ok": True, "message": note, "rig": rig}
+
+
+def _digimode_simplex() -> None:
+    """Relais-Einstellungen (Ablage/CTCSS) zuruecknehmen: mit Ablage sendet der
+    IC-705 neben der Dial-Frequenz bzw. ausserhalb des Bandes gar nicht."""
+    try:
+        rig_control.set_repeater("0", None, "off", None)
+    except RigControlError as exc:
+        print(f"Digimode: Ablage/Ton nicht zurueckgesetzt: {exc}", flush=True)
 
 
 @app.post("/api/digital/start")
@@ -3507,6 +3555,7 @@ async def digital_start(request: Request) -> dict:
     relais_scanner.stop("Digimode gestartet")
 
     def _tune() -> dict:
+        _digimode_simplex()
         rig_control.set_mode("PKTUSB", 3000)
         rig_control.set_frequency(dial_hz)
         actual = rig_control.get_frequency()
@@ -3759,6 +3808,8 @@ async def _live_observer_candidates(hours: int) -> dict:
             )
             if transponder is None:
                 continue
+            if not _active_rig_receives(entry.get("downlink_hz")):
+                continue  # z. B. IC-7300: keine 2-m-/70-cm-Downlinks
             if entry.get("rig_mode"):
                 transponder = {**transponder, "mode": entry["rig_mode"]}
             # Gleiche Frequenz + gleiche Betriebsart (ISS Crew/SSTV auf
@@ -4555,3 +4606,291 @@ def download_orbithub_tle_txt() -> FileResponse:
         filename=filename,
     )
 
+
+# ---- Funkgeräte: IC-705 / IC-7300 (app/api/rigs.py, app/services/rigs.py) ----
+def _active_rig_receives(hz) -> bool:
+    from app.services import rigs as _rigs
+    try:
+        return bool(hz) and _rigs.in_range(_rigs.active_profile(), int(hz))
+    except (TypeError, ValueError):
+        return False
+
+
+from app.api.rigs import router as rigs_router  # noqa: E402
+
+app.include_router(rigs_router)
+
+
+def _active_rig_for_templates() -> dict:
+    from app.services import rigs as _rigs
+    return _rigs.active_profile()
+
+
+templates.env.globals["active_rig"] = _active_rig_for_templates
+
+
+# ---------------------------------------------------------------------------
+# Live-Globus (Startseite und Ueberfluege)
+# ---------------------------------------------------------------------------
+def _globus_track(satellite, timescale, start: datetime) -> list:
+    """Subpunkt und Hoehe minutenweise: 10 min zurueck bis 110 min voraus."""
+    from skyfield.api import wgs84
+
+    times = timescale.from_datetimes([start + timedelta(minutes=i) for i in range(121)])
+    position = satellite.at(times)
+    points = wgs84.subpoint_of(position)
+    heights = wgs84.height_of(position).km
+    return [
+        [round(float(lon), 2), round(float(lat), 2), round(float(alt), 0)]
+        for lon, lat, alt in zip(points.longitude.degrees, points.latitude.degrees, heights)
+        if lon == lon and lat == lat and alt == alt
+    ]
+
+
+def _globus_last_pass(satellite, observer, timescale, now: datetime, min_el: float) -> dict | None:
+    """Letzter beendeter Ueberflug der vergangenen 24 h (minutenweise, Grenzen interpoliert)."""
+    start = now - timedelta(hours=24)
+    elevations = (
+        (satellite - observer)
+        .at(timescale.from_datetimes([start + timedelta(minutes=i) for i in range(1441)]))
+        .altaz()[0]
+        .degrees
+    )
+    end = len(elevations) - 1
+    while end >= 0 and elevations[end] >= min_el:
+        end -= 1  # laeuft gerade noch
+    while end >= 0 and not elevations[end] >= min_el:
+        end -= 1
+    if end < 0:
+        return None
+    first = end
+    while first > 0 and elevations[first - 1] >= min_el:
+        first -= 1
+    if first == 0:
+        return None
+
+    def crossing(low: int, high: int) -> datetime:
+        part = (min_el - elevations[low]) / (elevations[high] - elevations[low])
+        return start + timedelta(minutes=low + float(part))
+
+    top = max(range(first, end + 1), key=lambda i: elevations[i])
+    return {
+        "rise": int(crossing(first - 1, first).timestamp() * 1000),
+        "set": int(crossing(end, end + 1).timestamp() * 1000),
+        "top": int((start + timedelta(minutes=top)).timestamp() * 1000),
+        "max_el": round(float(elevations[top]), 1),
+    }
+
+
+@app.get("/api/globus")
+async def globus_data(satellite: str = "") -> dict:
+    """Satelliten fuer den Globus: bei AMSAT als gehoert gemeldete (24 h), dazu
+    die Merkliste und der ausgewaehlte Satellit - mit Bahn und Ueberfluegen."""
+    now_utc = datetime.now(timezone.utc)
+    start = now_utc - timedelta(minutes=10)
+    items: dict[str, dict] = {}
+    try:
+        live = await _live_observer_candidates(24)
+        for candidate in live["candidates"]:
+            variant = candidate["variants"][0]
+            items[candidate["norad_id"]] = {
+                "name": candidate["name"],
+                "downlink_hz": variant["downlink_hz"],
+                "rig_mode": variant["rig_mode"],
+                "satellite": candidate["satellite"],
+                "passes": candidate["passes"],
+                "amsat": [{"name": v["key"], "mode": v["mode"]} for v in candidate["variants"]],
+            }
+    except HTTPException as exc:
+        print(f"OrbitHub Globus: AMSAT nicht verfuegbar ({exc.detail})")
+
+    records = await _get_all_tle_records()
+    records_by_norad_id = {record.norad_id: record for record in records}
+    observer = load_observer_settings().for_radio()
+    predictor = PassPredictor(
+        latitude_deg=observer.latitude_deg,
+        longitude_deg=observer.longitude_deg,
+        elevation_m=observer.elevation_m,
+    )
+    min_el = max(LIVE_MIN_ELEVATION_DEG, observer.default_minimum_elevation_deg)
+    focus = ""
+    for norad_id in [satellite, *load_favorite_norad_ids()[:12]]:
+        record = _resolve_record(norad_id, records_by_norad_id)
+        if record is None:
+            continue
+        if norad_id == satellite:
+            focus = record.norad_id
+        if record.norad_id in items:
+            continue
+        passes = await _get_cached_satellite_passes(record, predictor, observer, 24, min_el)
+        items[record.norad_id] = {
+            "name": display_satellite_name(record.name),
+            "downlink_hz": None,
+            "rig_mode": None,
+            "satellite": EarthSatellite(record.line1, record.line2, record.name, predictor.timescale),
+            "passes": [
+                {"rise": p.rise_time, "set": p.set_time, "max_el": p.max_elevation_deg} for p in passes
+            ],
+        }
+
+    def build() -> list:
+        result = []
+        for norad_id, item in items.items():
+            track = _globus_track(item["satellite"], predictor.timescale, start)
+            if len(track) != 121:
+                continue
+            result.append(
+                {
+                    "id": norad_id,
+                    "name": item["name"],
+                    "downlink_hz": item["downlink_hz"],
+                    "rig_mode": item["rig_mode"],
+                    "amsat": item.get("amsat", []),
+                    "t0": int(start.timestamp() * 1000),
+                    "step": 60000,
+                    "track": track,
+                    "passes": [
+                        {
+                            "rise": int(p["rise"].timestamp() * 1000),
+                            "set": int(p["set"].timestamp() * 1000),
+                            "max_el": round(p["max_el"], 1),
+                        }
+                        for p in item["passes"]
+                        if p["set"] > now_utc
+                    ],
+                }
+            )
+        return result
+
+    def build_last() -> dict | None:
+        """Zuletzt gehoerter Satellit: mit laufender Automatik der zuletzt verfolgte,
+        sonst der, dessen Ueberflug zuletzt zu Ende ging."""
+        ended = []
+        for norad_id, item in items.items():
+            if not item.get("amsat"):
+                continue
+            last = _globus_last_pass(item["satellite"], predictor.observer, predictor.timescale, now_utc, min_el)
+            if last:
+                ended.append(
+                    {key: item.get(key) for key in ("name", "downlink_hz", "rig_mode", "amsat")}
+                    | {"id": norad_id, "tracked": False}
+                    | last
+                )
+        for entry in ended:
+            heard_at = live_observer.heard.get(entry["id"], 0)
+            entry["tracked"] = entry["rise"] - 60000 <= heard_at * 1000 <= entry["set"] + 60000
+        tracked = [e for e in ended if e["tracked"]]
+        pool = tracked if live_observer.active and tracked else ended
+        return max(pool, key=lambda e: e["set"], default=None)
+
+    return {
+        "last": await asyncio.to_thread(build_last),
+        "now": int(now_utc.timestamp() * 1000),
+        "focus": focus,
+        "satellites": await asyncio.to_thread(build),
+    }
+
+
+# ---------------------------------------------------------------------------
+# Himmel-Ansicht der Startseite: alle Objekte des Katalogs auf einmal
+# ---------------------------------------------------------------------------
+_himmel_cache: dict = {"mtime": None, "body": None}
+_AMATEUR_BANDS = ((29.3e6, 29.7e6), (144e6, 146e6), (435e6, 438e6), (2.4e9, 2.45e9), (10.45e9, 10.5e9))
+
+
+def _himmel_body(records: list) -> bytes:
+    """Kompakte Bahnelemente aller Objekte: 4 Byte Laenge + JSON-Kopf + je Objekt
+    sieben uint16 (Halbachse logarithmisch, Exzentrizitaet, Inklination, Knoten,
+    Perigaeum, mittlere Anomalie, Gruppe), auf den Abfragezeitpunkt gerechnet."""
+    import numpy as np
+
+    amateur = {
+        norad_id.lstrip("0")
+        for norad_id, transponders in load_transponders(SATNOGS_TRANSMITTERS_FILE).items()
+        if any(
+            t.get("alive") is not False
+            and any(low <= float(t.get("downlink_low") or 0) <= high for low, high in _AMATEUR_BANDS)
+            for t in transponders
+        )
+    }
+    now = datetime.now(timezone.utc)
+    rows = []
+    for record in records:
+        line = record.line2
+        epoch = record.epoch_datetime
+        try:
+            values = (
+                float(line[52:63]), float("0." + line[26:33].strip()), float(line[8:16]),
+                float(line[17:25]), float(line[34:42]), float(line[43:51]),
+            )
+        except ValueError:
+            continue
+        if epoch is None or values[0] <= 0:
+            continue
+        name = record.name.upper()
+        if record.norad_id.lstrip("0") in amateur:
+            group = 4
+        elif name.startswith("STARLINK"):
+            group = 1
+        elif " DEB" in name or name.startswith("DEB"):
+            group = 2
+        elif "R/B" in name:
+            group = 3
+        else:
+            group = 0
+        rows.append((*values, (now - epoch).total_seconds() / 86400.0, group))
+    data = np.array(rows, dtype=np.float64).reshape(-1, 8)
+    n, e, inc, raan, argp, anomaly, age, group = data.T
+    axis = (398600.4418 / (n * 2 * np.pi / 86400.0) ** 2) ** (1 / 3)
+    ring = (np.abs(axis - 42164) < 500) & (e < 0.05) & (group == 0)
+    group = np.where(ring, 5, group)
+    j2 = 0.00108263 * (6378.137 / (axis * (1 - e**2))) ** 2 * n * 360.0
+    raan = raan - 1.5 * j2 * np.cos(np.radians(inc)) * age
+    argp = argp + 0.75 * j2 * (4 - 5 * np.sin(np.radians(inc)) ** 2) * age
+    anomaly = anomaly + n * 360.0 * age
+
+    def angle(x):
+        return np.mod(x, 360.0) / 360.0 * 65535
+
+    packed = np.stack(
+        [
+            np.clip(np.log(axis / 6378.137) / 4.0, 0, 1) * 65535,
+            np.clip(e, 0, 1) * 65535,
+            inc / 180.0 * 65535,
+            angle(raan), angle(argp), angle(anomaly), group,
+        ],
+        axis=1,
+    ).astype("<u2")
+    head = json.dumps(
+        {
+            "t0": int(now.timestamp() * 1000),
+            "count": len(rows),
+            "groups": [int((group == k).sum()) for k in range(6)],
+        }
+    ).encode()
+    head += b" " * (-len(head) % 4)
+    return len(head).to_bytes(4, "little") + head + packed.tobytes()
+
+
+@app.get("/api/himmel")
+async def himmel_data():
+    from fastapi.responses import Response
+
+    records = await _get_all_tle_records()
+    mtime = TLE_FILE.stat().st_mtime if TLE_FILE.exists() else None
+    if _himmel_cache["body"] is None or _himmel_cache["mtime"] != mtime:
+        _himmel_cache["body"] = await asyncio.to_thread(_himmel_body, records)
+        _himmel_cache["mtime"] = mtime
+    return Response(_himmel_cache["body"], media_type="application/octet-stream", headers={"Cache-Control": "no-cache"})
+
+
+@app.get("/api/himmel/stand")
+async def himmel_status() -> dict:
+    """Stand der Bahndaten fuer die Uhr auf der Startseite (Zeiten in UTC)."""
+    return {
+        "now": datetime.now(timezone.utc).isoformat(),
+        "updated_utc": status["updated_utc"],
+        "refresh_hours": TLE_REFRESH_HOURS,
+        "ok": status["ok"],
+        "error": status["error"],
+    }

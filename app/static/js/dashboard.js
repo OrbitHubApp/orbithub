@@ -712,7 +712,7 @@ window.OrbitFavorites = {
     );
 
     L.tileLayer(
-      "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}",
+      "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}",
       {
         attribution: 'Tiles &copy; <a href="https://www.esri.com">Esri</a> &mdash; Esri, HERE, Garmin, &copy; OpenStreetMap-Mitwirkende',
         maxNativeZoom: 16,
@@ -722,8 +722,8 @@ window.OrbitFavorites = {
 
     L.circleMarker([obsLat, obsLon], {
       radius: 6,
-      color: "#B88A00",
-      fillColor: "#B88A00",
+      color: "#FF4B33",
+      fillColor: "#FF4B33",
       fillOpacity: 0.9,
       weight: 2,
     })
@@ -839,72 +839,8 @@ window.OrbitFavorites = {
       }
     }
 
-  if (groundMap && passData.track_points.length > 0) {
-    const points = passData.track_points;
-    const latLngs = splitAntimeridian(
-      points.map((point) => [point.lat, point.lon]),
-    );
-
-    if (trackLine) groundMap.removeLayer(trackLine);
-    trackLine = L.polyline(latLngs, {
-      color: "#0A7C8C",
-      weight: 3,
-      opacity: 0.85,
-    }).addTo(groundMap);
-
-    const peak = points.reduce(
-      (best, point) => (point.el > best.el ? point : best),
-      points[0],
-    );
-
-    if (footprintCircle) groundMap.removeLayer(footprintCircle);
-    footprintCircle = L.circle([peak.lat, peak.lon], {
-      radius: footprintRadiusMeters(peak.alt_km),
-      color: "#0A7C8C",
-      weight: 1,
-      fillColor: "#0A7C8C",
-      fillOpacity: 0.08,
-      dashArray: "4 6",
-    }).addTo(groundMap);
-
-    const first = points[0];
-    const last = points[points.length - 1];
-
-    if (riseMarker) groundMap.removeLayer(riseMarker);
-    riseMarker = L.circleMarker([first.lat, first.lon], {
-      radius: 5,
-      color: "#1E8A3C",
-      fillColor: "#1E8A3C",
-      fillOpacity: 1,
-    })
-      .addTo(groundMap)
-      .bindTooltip("AOS");
-
-    if (setMarker) groundMap.removeLayer(setMarker);
-    setMarker = L.circleMarker([last.lat, last.lon], {
-      radius: 5,
-      color: "#C8102E",
-      fillColor: "#C8102E",
-      fillOpacity: 1,
-    })
-      .addTo(groundMap)
-      .bindTooltip("LOS");
-
-    if (satMarker) groundMap.removeLayer(satMarker);
-    satMarker = L.circleMarker([peak.lat, peak.lon], {
-      radius: 4,
-      color: "#0F1215",
-      fillColor: "#E5E6E1",
-      fillOpacity: 1,
-      weight: 2,
-    }).addTo(groundMap);
-
-    const boundsSource = points.map((point) => [point.lat, point.lon]);
-    const bounds = L.latLngBounds(boundsSource);
-    if (obsLat !== null && obsLon !== null) {
-      bounds.extend([obsLat, obsLon]);
-    }
-    groundMap.fitBounds(bounds, { padding: [24, 24], maxZoom: 6 });
+  if (window.OrbitBahnkarte && window.OrbitBahnkarte.draw) {
+    window.OrbitBahnkarte.draw(passData);
   }
 
     if (countdownPanel) {
@@ -916,6 +852,9 @@ window.OrbitFavorites = {
       row.classList.toggle("active", Number(row.dataset.passIndex) === index);
     });
   }
+
+  // Zeichnet js/bahnkarte.js (Satellit in Echtzeit, Vorschau)
+  if (groundMap) window.OrbitBahnkarte = { map: groundMap, passes: passList };
 
   rows.forEach((row) => {
     row.addEventListener("click", () => {

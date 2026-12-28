@@ -13,6 +13,17 @@ import httpx
 DIGIMODE_URL = os.environ.get("DIGIMODE_URL", "http://host.docker.internal:8767").rstrip("/")
 
 
+def _url() -> str:
+    """Digimode-Dienst des aktiven Geraets (IC-705 :8767, IC-7300 :8768)."""
+    from app.services import rigs
+    return rigs.active_profile()["digimode_url"]
+
+
+def _service_name() -> str:
+    from app.services import rigs
+    return "digimode-7300.service" if rigs.active_id() == "ic7300" else "digimode.service"
+
+
 class DigimodeError(Exception):
     pass
 
@@ -47,11 +58,11 @@ def dial_for(mode: str, band: str) -> int | None:
 async def _request(method: str, path: str, payload: dict | None = None, timeout: float = 4.0) -> dict:
     try:
         async with httpx.AsyncClient(timeout=timeout) as client:
-            resp = await client.request(method, DIGIMODE_URL + path, json=payload)
+            resp = await client.request(method, _url() + path, json=payload)
     except httpx.HTTPError as exc:
         raise DigimodeError(
-            f"Digimode-Dienst nicht erreichbar ({DIGIMODE_URL}): {exc.__class__.__name__}. "
-            "Läuft digimode.service auf dem Host?"
+            f"Digimode-Dienst nicht erreichbar ({_url()}): {exc.__class__.__name__}. "
+            f"Läuft {_service_name()} auf dem Host?"
         ) from exc
     try:
         data = resp.json()
@@ -98,7 +109,7 @@ async def qso_log() -> dict:
 async def adif() -> str:
     try:
         async with httpx.AsyncClient(timeout=4.0) as client:
-            resp = await client.get(DIGIMODE_URL + "/log.adi")
+            resp = await client.get(_url() + "/log.adi")
     except httpx.HTTPError as exc:
         raise DigimodeError(f"Digimode-Dienst nicht erreichbar: {exc.__class__.__name__}") from exc
     return resp.text

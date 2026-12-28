@@ -1,5 +1,35 @@
 # Changelog
 
+## 4.3.0 „Pluto“ – 28.12.2026
+
+OrbitHub bekommt ein neues Gesicht: ein lebendiger Globus zeigt, welche Satelliten du gerade hören kannst, und das Funkgerät folgt ihnen von selbst.
+
+### Neu: Live-Globus
+- Drehbare Erdkugel auf *Übersicht* und *Überflüge*: aktive Amateurfunk-Satelliten, Bahn, Empfangsbereich, Nachtseite und eigener Standort in Echtzeit.
+- Countdown bis zum nächsten hörbaren Satelliten, Liste „Jetzt und demnächst hörbar“ und der zuletzt gehörte Satellit.
+- **Bei AMSAT melden**: füllt das Formular von status.amsat.org vor. Gesendet wird erst nach deiner Bestätigung auf der AMSAT-Seite.
+
+### Neu: Automatische Verfolgung
+- **Alle automatisch verfolgen**: Das Funkgerät stellt nacheinander jeden gemeldeten Satelliten ein, sobald er über 10° steht. Sind mehrere gleichzeitig da, lässt sich umschalten.
+- Rauschsperre offen, solange ein Satellit hörbar ist, sonst zu. Nach dem Beenden gilt wieder die vorherige Einstellung.
+- Transponder, Bake und Telemetrie eines Satelliten direkt per Knopf wählbar.
+- Drehen am VFO läuft mit dem Doppler mit, Knopf „Sat-Frequenz“ führt zurück.
+
+### Neu: Relaisbetrieb und IC-7300
+- Eigene Seite *Relaisbetrieb* mit Relaisliste (Daten: DL3EL), Umkreis, Bandfilter, Ablage, Ton und Scan.
+- **ICOM IC-7300** als zweites Funkgerät über eine Brücke auf dem Mac (USB): Umschalter im Menü, Seite *Funkgeräte*, eingebauter Tuner, Leistungsgrenze und digitale Betriebsarten. Einrichtung: `tools/ic7300/`.
+
+### Übersicht, Karte und Digital
+- Alle Objekte des Katalogs als bewegter Schwarm um die Erde, nach Gruppen hervorhebbar.
+- Uhr bis zum nächsten Abruf der Bahndaten. Die Ortszeit ist nicht mehr fälschlich als UTC beschriftet.
+- Karte unter *Überflüge*: Bahn von Anfang an sichtbar, Satellit in Echtzeit, Vorschau des Durchgangs. Bisher blieb sie leer, bis man eine Zeile anklickte.
+- Digitale Betriebsarten: bereits gearbeitete Stationen sind rot markiert, auch in der Bandaktivität.
+
+### Design
+- Neues Erscheinungsbild in Mint und Petrol mit umrahmten Boxen, einheitlichen Schriftgrößen und Animationen (abschaltbar über „Bewegung reduzieren“ im Betriebssystem).
+- Neues Logo, neue Symbole für Browser und Startbildschirm.
+- Schrift und Kartendaten des Globus liegen lokal bei (Lizenzen: `app/static/vendor/LICENSES.txt`).
+
 ## 4.2.1 „Neptun“ – 17.11.2026
 
 OrbitHub wird zur kleinen Funkstation: digitale Betriebsarten mit dem IC-705 und ein komplett neues Design.

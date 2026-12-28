@@ -3,7 +3,7 @@
 🇬🇧 English | [🇩🇪 Deutsch](README.de.md)
 
 <p align="center">
-  <img src="app/static/img/orbithub-mission-logo.png" alt="OrbitHub Logo" width="220">
+  <img src="app/static/img/orbithub-mission-logo.png" alt="OrbitHub Logo" width="360">
 </p>
 
 Self-hosted web application for predicting satellite passes for amateur radio use. OrbitHub computes all orbital data locally on your own hardware (e.g. a Raspberry Pi) — your observation location and usage data never leave your own network.
@@ -12,7 +12,7 @@ At the heart of it is the question every satellite observer asks: when and where
 
 ## Features
 
-- **Dashboard** – status of the setup at a glance: next pass with a live countdown, orbital data freshness, host system metrics.
+- **Dashboard** – live globe with all active amateur radio satellites, countdown to the next audible pass, last heard satellite, the whole catalog as an animated swarm, and orbital data freshness.
 - **Satellite catalog** – searchable list of all available satellites with NORAD ID.
 - **Passes** – rise, culmination, and set times for a chosen satellite over an adjustable time range, including maximum elevation and azimuth.
 - **Map** – interactive world map with live position and ground track, your own location, and visibility radius.
@@ -23,6 +23,9 @@ At the heart of it is the question every satellite observer asks: when and where
 - **IC-705** – control of an ICOM IC-705 via the network (using [kappanhang](https://github.com/nonoo/kappanhang) as rigctld bridge): automatic Doppler correction, mode selection per transponder, manual frequency entry, live display of the radio, and receive audio streamed to the browser. Passes can be clicked to show a polar plot and an audibility rating.
 - **AMSAT Live** – current reception reports from [status.amsat.org](https://status.amsat.org/): which satellites were actually heard recently and in which mode, with your next pass and a button that sets the IC-705 to the matching frequency and mode. **Live observation** lets the IC-705 run unattended: every reported satellite is tuned automatically as soon as it rises above 10° – the highest one wins. New satellites with temporary SatNOGS IDs are matched automatically.
 - **Digital modes** – receive and transmit FT8, FT4 and WSPR with the IC-705, right in the browser. Decoding uses the WSJT-X decoders; QSOs work like in WSJT-X (double-click, auto sequence up to 73, ADIF log). Large display with frequency, Po/ALC/SWR, a QSO panel (call, country, distance, reports, current transmission), band activity with band-change markers and a waterfall. Automatic audio level from the ALC per band, SWR test button, STOP/Esc, dry run without PTT. Spots can be reported to PSK Reporter and WSPRnet.
+- **Automatic tracking** – one button and the radio tunes every reported satellite in turn, with Doppler correction, automatic squelch, and switching between satellites and frequencies.
+- **Repeaters** – repeater list (data: DL3EL) with radius, band filter, shift, tone and scan.
+- **IC-7300** – second radio via a bridge on a Mac (USB), with tuner, power limit and digital modes. Set up with the scripts in `tools/ic7300/`.
 - **History** – changelog of the application itself.
 
 ## Technology

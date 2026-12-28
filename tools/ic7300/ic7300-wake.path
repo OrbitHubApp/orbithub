@@ -1,0 +1,8 @@
+[Unit]
+Description=OrbitHub: IC-7300-Brücke auf dem Mac bei Bedarf starten
+
+[Path]
+PathModified=%h/orbithub/data/ic7300-start.request
+
+[Install]
+WantedBy=default.target

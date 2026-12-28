@@ -1,0 +1,753 @@
+{% extends "base.html" %}
+
+{% block title %}
+OrbitHub &middot; {{ t('nav.relais') }}
+{% endblock %}
+
+{% block nav_relais %}active{% endblock %}
+
+{% block page_heading %}
+{{ t('nav.relais') }}
+{% endblock %}
+
+{% block content %}
+{# Seite aktualisiert sich selbst per fetch - kein Auto-Reload (dashboard.js) #}
+<span data-pause-auto-refresh></span>
+
+<div class="icom relais-page" id="relais-page">
+
+<section class="icom-radio" aria-label="Relaisbetrieb">
+  <div class="icom-radio-top">
+    <span class="icom-logo">ICOM</span>
+    <span class="icom-model">IC-705</span>
+    <span class="icom-tag">FM-RELAISBETRIEB · 10 m · 2 m · 70 cm · BERLIN + UMLAND</span>
+    <span class="icom-pwr"><span class="rig-reconnect-msg" id="rig-reconnect-msg"></span><button type="button" class="rig-reconnect" id="rig-reconnect" title="WLAN-Verbindung zum IC-705 neu aufbauen (kappanhang neu starten)">⟳ Neu verbinden</button><span class="ic705-dot" id="ic705-dot"></span>POWER</span>
+  </div>
+  <div class="icom-screen relais-screen">
+    <div class="icom-statusbar">
+      <span class="icom-chip">VFO A</span>
+      <span class="icom-chip icom-chip-mode" id="relais-mode">--</span>
+      <span class="icom-chip" id="relais-state">HANDBETRIEB</span>
+      <span class="icom-statusbar-spacer"></span>
+      <span class="icom-chip icom-chip-sql" id="relais-sql" title="Rauschsperre">SQL --</span>
+      <span class="icom-clock" id="relais-clock">--:--:-- UTC</span>
+    </div>
+    <div class="icom-main-row">
+      <div class="icom-satblock is-relais" id="relais-block">
+        <div class="icom-sat-name"><span id="relais-name">Handbetrieb</span></div>
+        <div class="icom-sat-when"><span id="relais-label">Relais wählen oder Scan starten</span></div>
+        <div class="icom-sat-countdown" id="relais-rep"></div>
+        <div class="icom-sat-info" id="relais-info"></div>
+      </div>
+      <div class="icom-freqblock">
+        <div class="icom-main-freq">
+          <span class="ic705-radio-freq" id="relais-freq">---.---.---</span>
+          <span class="ic705-radio-unit">MHz</span>
+        </div>
+        <div class="ic705-radio-meta" id="relais-meta">Verbinde …</div>
+      </div>
+    </div>
+    <div class="icom-meter" title="S-Meter des IC-705">
+      <span class="icom-meter-label">S</span>
+      <div class="icom-meter-track">
+        <div class="icom-meter-fill" id="relais-s-fill"></div>
+        <div class="icom-meter-scale" id="relais-s-scale"></div>
+      </div>
+      <span class="icom-meter-val" id="relais-s-val">--</span>
+    </div>
+  </div>
+</section>
+
+<section class="icom-panels relais-panels">
+  <div class="icom-menu" id="ic705-vfo-card">
+    <div class="icom-menu-bar"><span>Relais von Hand</span><span class="icom-menu-note" id="vfo-readback"></span></div>
+    <div class="icom-menu-body">
+      <p class="icom-hint vfo-intro">Relais aus der Liste wählen oder Frequenz, Ablage und Ton frei einstellen. Beendet Doppler und Live-Beobachtung auf der Seite Satelliten-Betrieb.</p>
+      <form id="vfo-form" autocomplete="off">
+        <div class="icom-field">
+          <span class="icom-field-label">Umkreis</span>
+          <select id="vfo-maxkm" class="icom-input relais-km-select" aria-label="Umkreis für Relaisauswahl und Scan"><option value="50">50 km</option><option value="100" selected>100 km</option><option value="150">150 km</option><option value="200">200 km</option><option value="250">250 km</option><option value="300">300 km</option><option value="350">350 km</option><option value="400">400 km</option><option value="450">450 km</option><option value="500">500 km</option><option value="0">alle</option></select>
+        </div>
+        <div class="icom-field">
+          <span class="icom-field-label">Relais</span>
+          <select id="vfo-relais" class="icom-input"><option value="">– aus der Liste wählen –</option></select>
+        </div>
+        <p class="icom-hint vfo-relais-info" id="vfo-relais-info" hidden></p>
+        <div class="icom-field">
+          <span class="icom-field-label">Scan</span>
+          <select id="vfo-scan-band" class="icom-input vfo-scan-band" aria-label="Band für den Scan">
+            <option value="all">alle Bänder</option><option value="2m">nur 2 m</option><option value="70cm">nur 70 cm</option><option value="10m">nur 10 m</option><option value="6m">nur 6 m</option>
+          </select>
+          <button type="button" class="icom-btn" id="vfo-scan-start" title="Relais im gewählten Umkreis durchsuchen, bei Signal 10 s anhalten">⟳ Scan</button>
+        </div>
+        <div class="vfo-scan-status" id="vfo-scan-status" hidden>
+          <span class="vfo-scan-text" id="vfo-scan-text"></span>
+          <span class="vfo-scan-actions">
+            <button type="button" class="icom-btn icom-btn-small icom-btn-live" id="vfo-scan-hold" title="Auf diesem Relais bleiben (Ablage und Ton werden eingestellt)">📌 Bleiben</button>
+            <button type="button" class="icom-btn icom-btn-small" id="vfo-scan-skip" title="Sofort zum nächsten Relais">⏭ Weiter</button>
+            <button type="button" class="icom-btn icom-btn-small" id="vfo-scan-stop">■ Stop</button>
+          </span>
+        </div>
+        <div class="icom-field">
+          <span class="icom-field-label">RX MHz</span>
+          <input type="text" inputmode="decimal" id="vfo-freq" class="icom-input" placeholder="z. B. 439.075">
+        </div>
+        <div class="icom-field">
+          <span class="icom-field-label">Modus</span>
+          <select id="vfo-mode" class="icom-input">
+            <option value="FM" selected>FM</option><option value="USB">USB</option><option value="LSB">LSB</option>
+            <option value="CW">CW</option><option value="AM">AM</option><option value="DV">DV</option><option value="PKTFM">FM-D</option><option value="PKTUSB">USB-D</option>
+          </select>
+        </div>
+        <div class="icom-field">
+          <span class="icom-field-label">Ablage</span>
+          <span class="vfo-seg" id="vfo-shift" role="group" aria-label="Ablage">
+            <button type="button" data-shift="0" class="is-active">Simplex</button><button type="button" data-shift="-" title="Duplex minus (Senden unter der Empfangsfrequenz)">−</button><button type="button" data-shift="+" title="Duplex plus (Senden über der Empfangsfrequenz)">+</button>
+          </span>
+          <span class="vfo-offset-wrap"><input type="text" inputmode="decimal" id="vfo-offset" class="icom-input vfo-offset" value="600" aria-label="Ablage in kHz"><span class="vfo-unit">kHz</span></span>
+        </div>
+        <div class="icom-field">
+          <span class="icom-field-label">Ton</span>
+          <span class="vfo-seg" id="vfo-tone-mode" role="group" aria-label="Tonbetrieb">
+            <button type="button" data-tone="off" class="is-active">Aus</button><button type="button" data-tone="tone" title="CTCSS-Ton beim Senden">TONE</button><button type="button" data-tone="tsql" title="Senden mit Ton, Empfang nur bei passendem Ton">TSQL</button>
+          </span>
+          <select id="vfo-tone" class="icom-input vfo-tone"><option value="67.0">67,0 Hz</option><option value="69.3">69,3 Hz</option><option value="71.9">71,9 Hz</option><option value="74.4">74,4 Hz</option><option value="77.0">77,0 Hz</option><option value="79.7">79,7 Hz</option><option value="82.5">82,5 Hz</option><option value="85.4">85,4 Hz</option><option value="88.5" selected>88,5 Hz</option><option value="91.5">91,5 Hz</option><option value="94.8">94,8 Hz</option><option value="97.4">97,4 Hz</option><option value="100.0">100,0 Hz</option><option value="103.5">103,5 Hz</option><option value="107.2">107,2 Hz</option><option value="110.9">110,9 Hz</option><option value="114.8">114,8 Hz</option><option value="118.8">118,8 Hz</option><option value="123.0">123,0 Hz</option><option value="127.3">127,3 Hz</option><option value="131.8">131,8 Hz</option><option value="136.5">136,5 Hz</option><option value="141.3">141,3 Hz</option><option value="146.2">146,2 Hz</option><option value="151.4">151,4 Hz</option><option value="156.7">156,7 Hz</option><option value="159.8">159,8 Hz</option><option value="162.2">162,2 Hz</option><option value="165.5">165,5 Hz</option><option value="167.9">167,9 Hz</option><option value="171.3">171,3 Hz</option><option value="173.8">173,8 Hz</option><option value="177.3">177,3 Hz</option><option value="179.9">179,9 Hz</option><option value="183.5">183,5 Hz</option><option value="186.2">186,2 Hz</option><option value="189.9">189,9 Hz</option><option value="192.8">192,8 Hz</option><option value="196.6">196,6 Hz</option><option value="199.5">199,5 Hz</option><option value="203.5">203,5 Hz</option><option value="206.5">206,5 Hz</option><option value="210.7">210,7 Hz</option><option value="218.1">218,1 Hz</option><option value="225.7">225,7 Hz</option><option value="229.1">229,1 Hz</option><option value="233.6">233,6 Hz</option><option value="241.8">241,8 Hz</option><option value="250.3">250,3 Hz</option><option value="254.1">254,1 Hz</option></select>
+        </div>
+        <div class="icom-keygroup relais-sql-group" id="relais-sql-group">
+          <div class="icom-keygroup-label">SQL · RAUSCHSPERRE <b id="relais-sql-val">--</b></div>
+          <input type="range" id="relais-sql-slider" class="icom-sql-slider" min="0" max="1000" step="1" value="0" aria-label="Rauschsperre">
+          <div class="icom-keygrid icom-keygrid-4">
+            <button type="button" class="icom-key" data-sql="open" title="Rauschsperre ganz offen (Rauschen hörbar)">OFFEN</button>
+            <button type="button" class="icom-key" data-sql="-1" title="eine Stufe empfindlicher">−</button>
+            <button type="button" class="icom-key" data-sql="+1" title="eine Stufe strenger">+</button>
+            <button type="button" class="icom-key" data-sql="auto" title="Rauschen messen und die Sperre knapp darüber setzen (Relais darf gerade nicht senden!)">AUTO</button>
+          </div>
+          <div class="icom-sql-hint" id="relais-sql-hint">Links feinfühlig: die ersten Stufen öffnen schon bei leisen Signalen.</div>
+        </div>
+        <p class="icom-hint" id="vfo-tx-hint"></p>
+        <div class="icom-field">
+          <button type="submit" class="icom-btn icom-btn-live" id="vfo-apply">▶ Einstellen</button>
+          <button type="button" class="icom-btn" id="vfo-read" title="Aktuelle Einstellungen vom IC-705 übernehmen">⟲ Vom Gerät</button>
+        </div>
+      </form>
+      <p class="rig-control-error" id="vfo-error" hidden></p>
+    </div>
+  </div>
+  <div class="icom-menu relais-list-card">
+    <div class="icom-menu-bar"><span>Relaisliste</span><span class="icom-menu-note" id="relais-count"></span></div>
+    <div class="icom-menu-body">
+      <div class="relais-filter" role="group" aria-label="Band">
+        <button type="button" class="icom-btn icom-btn-small is-on" data-band="all">Alle</button>
+        <button type="button" class="icom-btn icom-btn-small" data-band="2m">2 m</button>
+        <button type="button" class="icom-btn icom-btn-small" data-band="70cm">70 cm</button>
+        <button type="button" class="icom-btn icom-btn-small" data-band="10m">10 m</button>
+        <button type="button" class="icom-btn icom-btn-small" data-band="6m">6 m</button>
+        <span class="relais-filter-spacer"></span>
+        <label class="relais-filter-label">bis
+          <select id="relais-maxkm" class="icom-input relais-maxkm relais-km-select"><option value="50">50 km</option><option value="100" selected>100 km</option><option value="150">150 km</option><option value="200">200 km</option><option value="250">250 km</option><option value="300">300 km</option><option value="350">350 km</option><option value="400">400 km</option><option value="450">450 km</option><option value="500">500 km</option><option value="0">alle</option></select></label>
+        <label class="relais-filter-label">sortiert nach
+          <select id="relais-sort" class="icom-input relais-maxkm">
+            <option value="dist" selected>Entfernung</option><option value="freq">Frequenz</option>
+          </select></label>
+      </div>
+      <div class="relais-table-wrap">
+        <table class="relais-table">
+          <thead><tr><th>Rufzeichen</th><th>Standort</th><th class="num">RX MHz</th><th>Ablage</th><th>Ton</th><th class="num">km</th></tr></thead>
+          <tbody id="relais-tbody"><tr><td colspan="6">Lade …</td></tr></tbody>
+        </table>
+      </div>
+      <p class="icom-hint">Klick auf eine Zeile stellt das Relais sofort am IC-705 ein. Entfernung ab deinem Locator (Einstellungen).</p>
+      <p class="icom-hint relais-source" id="relais-source"></p>
+    </div>
+  </div>
+</section>
+</div>
+
+{% include "_icom_style.html" %}
+<style>
+.relais-page .relais-screen { margin-top: 4px; }
+.relais-page .relais-sql-group { margin: 6px 0 4px; }
+.relais-page #relais-state.is-tx { background: #C9302C; border-color: #C9302C; color: #FFFFFF; }
+.relais-page .relais-sql-group .icom-keygrid-4 { grid-template-columns: repeat(4, 1fr); }
+.relais-panels { grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr); }
+@media (max-width: 1100px) { .relais-panels { grid-template-columns: 1fr; } }
+.relais-filter { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 10px; }
+.relais-filter-spacer { flex: 1 1 auto; }
+.relais-filter-label { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--icom-dim); }
+.relais-page .relais-maxkm { width: auto; min-width: 0; padding: 3px 6px; }
+.relais-source a { color: var(--icom-amber); }
+.relais-filter .is-on { border-color: var(--icom-amber); background: var(--icom-amber); color: #0B3333; }
+.relais-table-wrap { max-height: 520px; overflow: auto; border: 1px solid #115454; border-radius: 3px; }
+.relais-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.relais-table th { position: sticky; top: 0; background: #0C3D3D; color: var(--icom-dim); text-align: left; font-weight: 600; font-size: 13px; letter-spacing: 0.08em; text-transform: uppercase; padding: 7px 8px; border-bottom: 1px solid #115454; }
+.relais-table td { padding: 6px 8px; border-bottom: 1px solid #0E4242; color: var(--icom-text); white-space: nowrap; }
+.relais-table td.call { font-family: Archivo, "Helvetica Neue", sans-serif; font-weight: 700; color: var(--icom-amber); }
+.relais-table td.qth { white-space: normal; }
+.relais-table .num { text-align: right; font-family: Archivo, "Helvetica Neue", sans-serif; }
+.relais-table tbody tr { cursor: pointer; }
+.relais-table tbody tr:hover td { background: rgba(159, 220, 195, 0.07); }
+.relais-table tbody tr.is-current td { background: rgba(159, 220, 195, 0.16); }
+.relais-table tr.band-head td { cursor: default; background: #0A3030; color: var(--icom-dim); font-size: 13px; letter-spacing: 0.12em; text-transform: uppercase; }
+</style>
+
+<script>
+(function () {
+  var form = document.getElementById("vfo-form");
+  if (!form) { return; }
+  var freqEl = document.getElementById("vfo-freq");
+  var modeEl = document.getElementById("vfo-mode");
+  var shiftSeg = document.getElementById("vfo-shift");
+  var offsetEl = document.getElementById("vfo-offset");
+  var toneSeg = document.getElementById("vfo-tone-mode");
+  var toneEl = document.getElementById("vfo-tone");
+  var hintEl = document.getElementById("vfo-tx-hint");
+  var errEl = document.getElementById("vfo-error");
+  var readbackEl = document.getElementById("vfo-readback");
+  var applyBtn = document.getElementById("vfo-apply");
+  var readBtn = document.getElementById("vfo-read");
+  var shift = "0", toneMode = "off", shiftTouched = false;
+
+  function num(v) { return parseFloat(String(v || "").replace(",", ".")); }
+  function fmtMhz(hz) { return (hz / 1e6).toFixed(4).replace(".", ","); }
+  function showError(msg) { errEl.hidden = !msg; errEl.textContent = msg || ""; }
+  function setSeg(seg, attr, value) {
+    Array.prototype.forEach.call(seg.querySelectorAll("button"), function (b) {
+      b.classList.toggle("is-active", b.dataset[attr] === value);
+    });
+  }
+  function setShift(v) { shift = v; setSeg(shiftSeg, "shift", v); offsetEl.disabled = v === "0"; updateHint(); }
+  function setTone(v) { toneMode = v; setSeg(toneSeg, "tone", v); toneEl.disabled = v === "off"; updateHint(); }
+
+  // Uebliche Relais-Ablagen in DL (Ausgabe = RX, Eingabe = RX - Ablage)
+  function bandDefault(mhz) {
+    if (mhz >= 145.5875 && mhz <= 145.8) { return { shift: "-", khz: 600 }; }
+    if (mhz >= 438.65 && mhz <= 439.475) { return { shift: "-", khz: 7600 }; }
+    if (mhz >= 29.52 && mhz <= 29.7) { return { shift: "-", khz: 100 }; }
+    if (mhz >= 144 && mhz <= 148) { return { shift: "0", khz: 600 }; }
+    if (mhz >= 430 && mhz <= 450) { return { shift: "0", khz: 7600 }; }
+    if (mhz >= 28 && mhz <= 29.7) { return { shift: "0", khz: 100 }; }
+    if (mhz >= 50 && mhz <= 54) { return { shift: "0", khz: 600 }; }
+    return null;
+  }
+
+  function updateHint() {
+    var f = num(freqEl.value);
+    if (!f) { hintEl.textContent = ""; return; }
+    var tx = f;
+    if (shift !== "0") { tx = f + (shift === "+" ? 1 : -1) * num(offsetEl.value) / 1000; }
+    var txt = "RX " + f.toFixed(4).replace(".", ",") + " MHz · TX " + tx.toFixed(4).replace(".", ",") + " MHz";
+    if (toneMode !== "off") { txt += " · " + toneMode.toUpperCase() + " " + toneEl.value.replace(".", ",") + " Hz"; }
+    hintEl.textContent = txt;
+  }
+
+  shiftSeg.addEventListener("click", function (e) {
+    var b = e.target.closest("button"); if (!b) { return; }
+    shiftTouched = true; setShift(b.dataset.shift);
+  });
+  toneSeg.addEventListener("click", function (e) {
+    var b = e.target.closest("button"); if (!b) { return; }
+    setTone(b.dataset.tone);
+  });
+  freqEl.addEventListener("input", function () {
+    if (selectedRelais && Math.abs(x0(selectedRelais) - Math.round(num(freqEl.value) * 1e6)) >= 1000) {
+      selectedRelais = null; relaisSel.value = ""; relaisInfo.hidden = true;
+    }
+    var d = bandDefault(num(freqEl.value));
+    if (d) {
+      offsetEl.value = String(d.khz);
+      if (!shiftTouched) { setShift(d.shift); }
+    }
+    updateHint();
+  });
+  offsetEl.addEventListener("input", updateHint);
+  toneEl.addEventListener("change", updateHint);
+
+  function showReadback(d) {
+    if (!d || d.reachable === false) { readbackEl.textContent = "IC-705 nicht erreichbar"; return; }
+    var t = fmtMhz(d.frequency_hz) + " MHz " + (d.mode || "");
+    var r = d.repeater;
+    if (r) {
+      if (r.shift !== "0") { t += " · DUP" + (r.shift === "+" ? "+" : "−") + " " + (r.offset_hz / 1000).toLocaleString("de-DE") + " kHz"; }
+      if (r.tone_mode !== "off" && r.tone_hz) { t += " · " + r.tone_mode.toUpperCase() + " " + r.tone_hz.toFixed(1).replace(".", ",") + " Hz"; }
+    }
+    readbackEl.textContent = t;
+  }
+
+  function fillFrom(d) {
+    if (!d || d.reachable === false) { return; }
+    freqEl.value = (d.frequency_hz / 1e6).toFixed(4);
+    var m = (d.mode || "").toUpperCase();
+    if (Array.prototype.some.call(modeEl.options, function (o) { return o.value === m; })) { modeEl.value = m; }
+    var r = d.repeater;
+    if (r) {
+      setShift(r.shift);
+      if (r.offset_hz) { offsetEl.value = String(r.offset_hz / 1000); }
+      if (r.tone_hz) {
+        var v = r.tone_hz.toFixed(1);
+        if (Array.prototype.some.call(toneEl.options, function (o) { return o.value === v; })) { toneEl.value = v; }
+      }
+      setTone(r.tone_mode);
+      shiftTouched = true;
+    }
+    updateHint();
+  }
+
+  // Anzeige im grossen Display (siehe tickSat): aktuelles Relais / Handbetrieb
+  var MANUAL_KEY = "ic705-manual";
+  window.ic705SetManual = function (m) {
+    window.ic705Manual = m;
+    try {
+      if (m) { localStorage.setItem(MANUAL_KEY, JSON.stringify(m)); } else { localStorage.removeItem(MANUAL_KEY); }
+    } catch (e) {}
+  };
+  var selectedRelais = null;
+  function manualFromReadback(d) {
+    var r = d.repeater || {};
+    var rep = "";
+    if (r.shift && r.shift !== "0") {
+      rep = "DUP" + (r.shift === "+" ? "+" : "−") + " " + (r.offset_hz >= 1e6 ? de(r.offset_hz / 1e6, 1) + " MHz" : (r.offset_hz / 1000) + " kHz");
+    } else {
+      rep = "Simplex";
+    }
+    if (r.tone_mode && r.tone_mode !== "off" && r.tone_hz) { rep += " · " + r.tone_mode.toUpperCase() + " " + de(r.tone_hz, 1) + " Hz"; }
+    var x = selectedRelais && Math.abs(x0(selectedRelais) - d.frequency_hz) < 1000 ? selectedRelais : null;
+    var m = {
+      freq_hz: d.frequency_hz,
+      // beim Senden zeigt der IC-705 die Sendefrequenz (RX ± Ablage)
+      tx_hz: r.shift && r.shift !== "0" && r.offset_hz ? d.frequency_hz + (r.shift === "+" ? 1 : -1) * r.offset_hz : null,
+      freq: fmtMhz(d.frequency_hz) + " MHz " + (d.mode || ""),
+      repeater: rep,
+    };
+    if (x) {
+      m.name = x.call; m.tag = "Relais";
+      m.label = x.qth + " · " + x.dist_km + " km ·";
+      var info = [];
+      if (x.access === "1750") { info.push("öffnet mit 1750-Hz-Tonruf (am Gerät auslösen)"); }
+      if (x.note) { info.push(x.note); }
+      m.info = info.join(" · ");
+    } else {
+      m.name = "Handbetrieb"; m.tag = "VFO"; m.label = "frei eingestellt ·"; m.info = "";
+    }
+    return m;
+  }
+  function x0(x) { return Math.round(x.rx_mhz * 1e6); }
+
+  function readFromRig(fill) {
+    return fetch("/api/rig/vfo").then(function (r) { return r.json(); }).then(function (d) {
+      showReadback(d);
+      if (fill) { fillFrom(d); }
+      if (d.repeater_error) { showError("Relais-Werte nicht lesbar: " + d.repeater_error); }
+      return d;
+    }).catch(function () { readbackEl.textContent = "Status unbekannt"; });
+  }
+
+  readBtn.addEventListener("click", function () { showError(null); readFromRig(true); });
+
+  form.addEventListener("submit", function (e) {
+    e.preventDefault();
+    showError(null);
+    applyBtn.disabled = true;
+    applyBtn.textContent = "Wird eingestellt …";
+    fetch("/api/rig/vfo", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        freq_mhz: freqEl.value, mode: modeEl.value, shift: shift,
+        offset_khz: offsetEl.value, tone_mode: toneMode, tone_hz: toneEl.value,
+      }),
+    })
+      .then(function (r) { return r.json().then(function (d) { if (!r.ok) { throw new Error(d.detail || "Fehler"); } return d; }); })
+      .then(function (d) {
+        showReadback(d);
+        if (d.repeater_error) { showError(d.repeater_error); }
+        window.ic705SetManual(manualFromReadback(d));
+        document.dispatchEvent(new Event("rig-tracking-changed"));
+      })
+      .catch(function (err) { showError("Nicht eingestellt: " + err.message); })
+      .then(function () { applyBtn.disabled = false; applyBtn.textContent = "▶ Einstellen"; });
+  });
+
+  // ---- Relais-Speicherliste: Auswahl stellt sofort ein ----
+  var relaisSel = document.getElementById("vfo-relais");
+  var relaisInfo = document.getElementById("vfo-relais-info");
+  var relaisList = [];
+  function de(n, d) { return Number(n).toFixed(d).replace(".", ","); }
+  function buildRelaisOptions() {
+    var keep = relaisSel.value;
+    Array.prototype.slice.call(relaisSel.querySelectorAll("optgroup, option:not([value=''])")).forEach(function (n) { n.remove(); });
+    var maxKm = Number(window.relaisMaxKm || 0);
+    ["2m", "70cm", "10m", "6m"].forEach(function (band) {
+      var items = relaisList.map(function (x, i) { return [x, i]; }).filter(function (p) {
+        return p[0].band === band && (!maxKm || (p[0].dist_km !== null && p[0].dist_km <= maxKm));
+      });
+      if (!items.length) { return; }
+      var grp = document.createElement("optgroup");
+      grp.label = band + " · " + items.length + " Relais" + (maxKm ? " bis " + maxKm + " km" : "");
+      items.forEach(function (p) {
+        var x = p[0], o = document.createElement("option");
+        o.value = String(p[1]);
+        o.textContent = x.call + " · " + de(x.rx_mhz, 4).replace(/0+$/, "").replace(/,$/, "") + " · " + x.qth + " (" + x.dist_km + " km)";
+        grp.appendChild(o);
+      });
+      relaisSel.appendChild(grp);
+    });
+    if (keep && relaisSel.querySelector('option[value="' + keep + '"]')) { relaisSel.value = keep; }
+  }
+  document.addEventListener("relais-maxkm-changed", buildRelaisOptions);
+  fetch("/api/rig/relais").then(function (r) { return r.json(); }).then(function (d) {
+    relaisList = d.relais || [];
+    buildRelaisOptions();
+  }).catch(function () { relaisSel.disabled = true; });
+
+  // Auswahl aus der Tabelle (auch Relais, die nicht im Dropdown stehen)
+  window.relaisSelect = function (i) {
+    var x = relaisList[i]; if (!x) { return; }
+    if (!relaisSel.querySelector('option[value="' + i + '"]')) {
+      var o = document.createElement("option");
+      o.value = String(i);
+      o.textContent = x.call + " · " + de(x.rx_mhz, 4) + " · " + x.qth + " (" + x.dist_km + " km)";
+      relaisSel.appendChild(o);
+    }
+    relaisSel.value = String(i);
+    relaisSel.dispatchEvent(new Event("change"));
+  };
+  relaisSel.addEventListener("change", function () {
+    var x = relaisList[Number(relaisSel.value)];
+    selectedRelais = x || null;
+    if (!relaisSel.value || !x) { relaisInfo.hidden = true; return; }
+    freqEl.value = x.rx_mhz.toFixed(4);
+    modeEl.value = "FM";
+    offsetEl.value = String(x.offset_khz);
+    setShift(x.shift || "0");
+    shiftTouched = true;
+    if (x.ctcss_hz) {
+      var v = Number(x.ctcss_hz).toFixed(1);
+      if (Array.prototype.some.call(toneEl.options, function (o) { return o.value === v; })) { toneEl.value = v; }
+      setTone("tone");
+    } else {
+      setTone("off");
+    }
+    var info = "<b>" + x.call + "</b> " + x.qth + " · " + x.dist_km + " km";
+    if (x.ctcss_hz) { info += " · CTCSS " + de(x.ctcss_hz, 1) + " Hz"; }
+    if (x.access === "1750") { info += " · öffnet mit <b>1750-Hz-Tonruf</b> (am Gerät auslösen)"; }
+    if (x.note) { info += " · " + x.note; }
+    if (/ungeprüft/.test(x.source || "")) { info += " · <i>Quelle ungeprüft</i>"; }
+    relaisInfo.innerHTML = info;
+    relaisInfo.hidden = false;
+    updateHint();
+    if (form.requestSubmit) { form.requestSubmit(); } else { applyBtn.click(); }
+  });
+
+  // ---- Relais-Scan ----
+  var scanBand = document.getElementById("vfo-scan-band");
+  var scanStartBtn = document.getElementById("vfo-scan-start");
+  var scanBox = document.getElementById("vfo-scan-status");
+  var scanText = document.getElementById("vfo-scan-text");
+  var scanHoldBtn = document.getElementById("vfo-scan-hold");
+  var scanSkipBtn = document.getElementById("vfo-scan-skip");
+  var scanStopBtn = document.getElementById("vfo-scan-stop");
+  var scanTimer = null, scanWasActive = false;
+  function relaisIndex(r) {
+    for (var i = 0; i < relaisList.length; i++) {
+      if (relaisList[i].call === r.call && relaisList[i].rx_mhz === r.rx_mhz) { return i; }
+    }
+    return -1;
+  }
+  function scanPost(action, body) {
+    return fetch("/api/rig/scan/" + action, {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body || {}),
+    }).then(function (r) { return r.json().then(function (d) { if (!r.ok) { throw new Error(d.detail || "Fehler"); } return d; }); });
+  }
+  function renderScan(st) {
+    var active = !!(st && st.active);
+    scanStartBtn.disabled = active;
+    scanBand.disabled = active;
+    scanBox.hidden = !active;
+    scanBox.classList.toggle("is-paused", active && st.state === "paused");
+    if (active && st.current) {
+      var r = st.current;
+      var where = r.call + " " + de(r.rx_mhz, 4) + " MHz · " + r.qth;
+      if (st.state === "paused") {
+        scanText.innerHTML = "<b>Signal auf " + r.call + "</b> " + de(r.rx_mhz, 4) + " MHz · " + r.qth + " – " +
+          (st.resume_in > 0 ? "weiter in " + Math.ceil(st.resume_in) + " s" : "wartet, bis der Durchgang vorbei ist");
+      } else {
+        scanText.textContent = "Scan " + (st.index + 1) + "/" + st.channels + ": " + where + (st.cycles ? " · Runde " + (st.cycles + 1) : "");
+      }
+      window.ic705Manual = {
+        name: r.call, tag: st.state === "paused" ? "Signal" : "Scan",
+        label: r.qth + " · " + r.dist_km + " km ·", freq: de(r.rx_mhz, 4) + " MHz FM",
+        repeater: st.state === "paused" ? (st.resume_in > 0 ? "weiter in " + Math.ceil(st.resume_in) + " s" : "Durchgang läuft") : "Scan " + (st.index + 1) + "/" + st.channels,
+        info: st.state === "paused" ? "📌 Bleiben im Handbetrieb-Feld hält das Relais" : "",
+      };
+    }
+    if (!active && scanWasActive) {
+      if (st && st.state === "held" && st.current) {
+        var idx = relaisIndex(st.current);
+        if (idx >= 0) { relaisSel.value = String(idx); selectedRelais = relaisList[idx]; }
+        readFromRig(true).then(function (d) { if (d && d.reachable !== false) { window.ic705SetManual(manualFromReadback(d)); } });
+      } else {
+        window.ic705SetManual(null);
+        readFromRig(true);
+      }
+      if (st && st.error) { showError(st.error); } else if (st && st.note && st.state === "stopped" && st.note !== "beendet") { showError("Scan beendet: " + st.note); }
+    }
+    scanWasActive = active;
+    if (active && !scanTimer) { scanTimer = setInterval(pollScan, 700); }
+    if (!active && scanTimer) { clearInterval(scanTimer); scanTimer = null; }
+  }
+  function pollScan() {
+    fetch("/api/rig/scan/status").then(function (r) { return r.json(); }).then(function (d) { renderScan(d.status); }).catch(function () {});
+  }
+  scanStartBtn.addEventListener("click", function () {
+    showError(null);
+    scanStartBtn.disabled = true;
+    scanPost("start", { band: scanBand.value, max_km: window.relaisMaxKm || 0 })
+      .then(function (d) { scanWasActive = true; renderScan(d.status); document.dispatchEvent(new Event("rig-tracking-changed")); })
+      .catch(function (err) { scanStartBtn.disabled = false; showError("Scan nicht gestartet: " + err.message); });
+  });
+  scanHoldBtn.addEventListener("click", function () { scanPost("hold").then(function (d) { renderScan(d.status); }).catch(function (e) { showError(e.message); }); });
+  scanSkipBtn.addEventListener("click", function () { scanPost("skip").then(function (d) { renderScan(d.status); }).catch(function () {}); });
+  scanStopBtn.addEventListener("click", function () { scanPost("stop").then(function (d) { renderScan(d.status); }).catch(function () {}); });
+  pollScan();
+
+  setShift("0"); setTone("off");
+  var savedManual = null;
+  try { savedManual = JSON.parse(localStorage.getItem(MANUAL_KEY) || "null"); } catch (e) {}
+  readFromRig(true).then(function (d) {
+    if (savedManual && d && d.reachable !== false && Math.abs(savedManual.freq_hz - d.frequency_hz) < 1000) {
+      window.ic705Manual = savedManual;
+    } else if (savedManual) {
+      window.ic705SetManual(null);
+    }
+  });
+})();
+</script>
+
+<script>
+(function () {
+  // ---- Display, S-Meter, Rauschsperre, Relaisliste ----
+  var $ = function (id) { return document.getElementById(id); };
+  var FULL = 241;
+  var sqlRaw = null;
+  function de(n, d) { return Number(n).toFixed(d).replace(".", ","); }
+  function fmtFreq(hz) {
+    var s = String(Math.round(hz)).padStart(9, "0");
+    return s.slice(0, s.length - 6).replace(/^0+(?=\d)/, "") + "." + s.slice(-6, -3) + "." + s.slice(-3);
+  }
+  [[1, "1"], [3, "3"], [5, "5"], [7, "7"], [9, "9"]].forEach(function (p) {
+    $("relais-s-scale").insertAdjacentHTML("beforeend", '<span style="left:' + (p[0] * 120 / 9 / FULL * 100) + '%">' + p[1] + "</span>");
+  });
+  [[20, "+20"], [40, "+40"], [60, "+60"]].forEach(function (p) {
+    $("relais-s-scale").insertAdjacentHTML("beforeend", '<span class="is-plus" style="left:' + Math.min(97, (120 + p[0] / 60 * 121) / FULL * 100) + '%">' + p[1] + "</span>");
+  });
+  function meterWidth() { var t = $("relais-s-fill").parentNode; t.style.setProperty("--icom-meter-w", t.clientWidth + "px"); }
+  meterWidth(); window.addEventListener("resize", meterWidth);
+  function sText(raw) { return raw <= 120 ? "S" + Math.round(raw / 120 * 9) : "S9+" + Math.round((raw - 120) / 121 * 60); }
+
+  var lastHz = null;
+  function pollState() {
+    if (document.hidden) { return; }
+    fetch("/api/rig/state").then(function (r) { return r.json(); }).then(function (d) {
+      var ok = d && d.reachable !== false && d.frequency_hz > 0;
+      $("ic705-dot").className = "ic705-dot " + (ok ? "is-ok" : "is-bad");
+      if (!ok) { $("relais-meta").textContent = "IC-705 nicht erreichbar"; return; }
+      lastHz = d.frequency_hz;
+      $("relais-freq").textContent = fmtFreq(d.frequency_hz);
+      $("relais-mode").textContent = d.mode || "--";
+      $("relais-meta").textContent = "VFO des IC-705 · gelesen " + new Date().toLocaleTimeString("de-DE");
+      renderManual();
+    }).catch(function () { $("ic705-dot").className = "ic705-dot is-bad"; });
+  }
+  function renderManual() {
+    var m = window.ic705Manual;
+    if (m && m.tx_hz === undefined && m.freq_hz) {
+      // aeltere gespeicherte Anzeige ohne tx_hz: Ablage aus "DUP− 600 kHz" lesen
+      var dm = /DUP([+−-])\s*([\d,.]+)\s*(kHz|MHz)/.exec(m.repeater || "");
+      m.tx_hz = dm ? m.freq_hz + (dm[1] === "+" ? 1 : -1) * Number(dm[2].replace(",", ".")) * (dm[3] === "MHz" ? 1e6 : 1e3) : null;
+    }
+    var onTx = !!(m && m.tx_hz && lastHz && Math.abs(m.tx_hz - lastHz) < 1000);
+    var match = m && (onTx || m.tag === "Scan" || m.tag === "Signal" || (lastHz && Math.abs((m.freq_hz || 0) - lastHz) < 1000));
+    var rxHz = onTx ? m.freq_hz : lastHz;
+    $("relais-name").textContent = match ? (m.name || "Handbetrieb") : "Handbetrieb";
+    $("relais-label").textContent = match ? (m.label || "") : "frei eingestellt";
+    $("relais-rep").textContent = match ? (m.repeater || "") : "";
+    $("relais-info").textContent = match ? (m.info || "") : "";
+    $("relais-state").textContent = onTx ? "TX" : (match && m.tag ? m.tag.toUpperCase() : "HANDBETRIEB");
+    $("relais-state").classList.toggle("is-tx", onTx);
+    Array.prototype.forEach.call(document.querySelectorAll("#relais-tbody tr[data-i]"), function (tr) {
+      var x = list[Number(tr.dataset.i)];
+      tr.classList.toggle("is-current", !!(rxHz && Math.abs(Math.round(x.rx_mhz * 1e6) - rxHz) < 1000));
+    });
+  }
+  function pollMeter() {
+    if (document.hidden) { return; }
+    fetch("/api/rig/meter").then(function (r) { return r.json(); }).then(function (d) {
+      if (!d.ok) { $("relais-s-fill").style.width = "0"; $("relais-s-val").textContent = "--"; $("relais-sql").textContent = "SQL --"; return; }
+      $("relais-s-fill").style.width = Math.min(100, d.s_raw / FULL * 100) + "%";
+      $("relais-s-val").textContent = sText(d.s_raw);
+      sqlRaw = d.sql_raw;
+      if (window.relaisSqlFeed) { window.relaisSqlFeed(d); }
+      $("relais-sql").textContent = (d.sql_open ? "SQL OFFEN" : "SQL ZU") + " " + d.sql_raw;
+      $("relais-sql").className = "icom-chip icom-chip-sql " + (d.sql_open ? "is-open" : "is-closed");
+    }).catch(function () {});
+  }
+
+  // ---- Rauschsperre wie im Satelliten-Betrieb: Regler, OFFEN/−/+/AUTO ----
+  (function () {
+    var slider = $("relais-sql-slider"), valEl = $("relais-sql-val"), hint = $("relais-sql-hint"), group = $("relais-sql-group");
+    var current = null, dragging = false, sendTimer = null, lastSent = null, holdUntil = 0, autoRunning = false, msgUntil = 0, thr = null;
+    try { thr = Number(localStorage.getItem("ic705-sql-threshold")) || null; } catch (e) {}
+    function rawFromSlider(u) { return Math.round(255 * Math.pow(u / 1000, 2)); }
+    function sliderFromRaw(r) { return Math.round(Math.sqrt(r / 255) * 1000); }
+    function describe(r) {
+      if (r === 0) { return "offen – Rauschen hörbar"; }
+      if (thr === null) { return "Stufe " + r + " – AUTO misst die Rausch-Schwelle"; }
+      if (r < thr) { return "unter der Rausch-Schwelle (" + thr + ") – Rauschen hörbar"; }
+      if (r <= thr + 3) { return "sehr empfindlich – knapp über dem Rauschen, leise Signale öffnen"; }
+      if (r <= thr + 15) { return "empfindlich – schwächste Signale bleiben evtl. stumm"; }
+      return "streng – nur kräftige Signale öffnen";
+    }
+    function showLevel(r) { valEl.textContent = r + "/255"; if (!autoRunning && Date.now() > msgUntil) { hint.textContent = describe(r); } }
+    function send(raw) {
+      raw = Math.max(0, Math.min(255, raw));
+      current = raw; showLevel(raw);
+      if (!dragging) { slider.value = sliderFromRaw(raw); }
+      holdUntil = Date.now() + 2500;
+      if (sendTimer) { clearTimeout(sendTimer); }
+      sendTimer = setTimeout(function () {
+        if (lastSent === raw) { return; }
+        lastSent = raw;
+        fetch("/api/rig/squelch", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ raw: raw }) })
+          .then(function (r) { if (!r.ok) { return r.json().then(function (d) { throw new Error(d.detail || "Fehler"); }); } })
+          .catch(function (err) { hint.textContent = "SQL nicht gesetzt: " + err.message; lastSent = null; });
+      }, 120);
+    }
+    slider.addEventListener("input", function () { dragging = true; send(rawFromSlider(Number(slider.value))); });
+    slider.addEventListener("change", function () { dragging = false; });
+    group.addEventListener("click", function (evt) {
+      var b = evt.target.closest("[data-sql]");
+      if (!b || current === null || autoRunning) { return; }
+      var a = b.dataset.sql;
+      if (a === "open") { send(0); } else if (a === "auto") { autoSet(); } else { send(current + Number(a)); }
+    });
+    function autoSet() {
+      var r = 0; autoRunning = true;
+      hint.textContent = "AUTO: suche die Schwelle … (Relais darf gerade nicht senden)";
+      function done(msg) { autoRunning = false; hint.textContent = msg; msgUntil = Date.now() + 10000; }
+      function step() {
+        send(r);
+        setTimeout(function () {
+          fetch("/api/rig/meter").then(function (x) { return x.json(); }).then(function (d) {
+            if (!d.ok) { done("AUTO abgebrochen: " + (d.error || "")); return; }
+            if (!d.sql_open) {
+              thr = r;
+              try { localStorage.setItem("ic705-sql-threshold", String(r)); } catch (e) {}
+              send(r + 1); done("AUTO: Rauschen schließt bei " + r + " – gesetzt auf " + (r + 1) + "/255 (rauscht es ab und zu, einmal +)"); return;
+            }
+            r += r < 20 ? 1 : 3;
+            if (r > 160) { done("AUTO: Rauschen sehr stark – bitte von Hand einstellen"); return; }
+            hint.textContent = "AUTO: teste Stufe " + r + " …";
+            step();
+          }).catch(function () { done("AUTO abgebrochen"); });
+        }, 1300);
+      }
+      step();
+    }
+    window.relaisSqlFeed = function (d) {
+      if (Date.now() > holdUntil && !dragging && !autoRunning) {
+        current = d.sql_raw; slider.value = sliderFromRaw(current); showLevel(current);
+      }
+    };
+  })();
+  function tick() { var n = new Date(); $("relais-clock").textContent = n.toISOString().slice(11, 19) + " UTC"; }
+
+  // Relaisliste als Tabelle
+  var list = [], band = "all";
+  var OFF = { "10m": "100 kHz", "2m": "600 kHz", "70cm": "7,6 MHz" };
+  function offText(x) {
+    if (!x.shift || x.shift === "0") { return "Simplex"; }
+    var k = Number(x.offset_khz);
+    return (x.shift === "+" ? "+" : "−") + (k >= 1000 ? de(k / 1000, 1) + " MHz" : k + " kHz");
+  }
+  var maxKm = 100, sortBy = "dist";
+  window.relaisMaxKm = maxKm;
+  function renderTable() {
+    var tb = $("relais-tbody"), html = "", n = 0;
+    ["2m", "70cm", "10m", "6m"].forEach(function (b) {
+      if (band !== "all" && band !== b) { return; }
+      var rows = list.map(function (x, i) { return [x, i]; }).filter(function (p) {
+        return p[0].band === b && (!maxKm || (p[0].dist_km !== null && p[0].dist_km <= maxKm));
+      });
+      rows.sort(function (a, c) {
+        return sortBy === "freq" ? a[0].rx_mhz - c[0].rx_mhz || a[0].dist_km - c[0].dist_km
+                                 : a[0].dist_km - c[0].dist_km || a[0].rx_mhz - c[0].rx_mhz;
+      });
+      if (!rows.length) { return; }
+      html += '<tr class="band-head"><td colspan="6">' + b + " · " + rows.length + " Relais</td></tr>";
+      rows.forEach(function (p) {
+        var x = p[0]; n++;
+        var ton = x.ctcss_hz ? de(x.ctcss_hz, 1) + " Hz" : (x.access === "1750" ? "1750 Hz" : "–");
+        html += '<tr data-i="' + p[1] + '" title="' + (x.note || "").replace(/"/g, "") + '"><td class="call">' + x.call + '</td><td class="qth">' + x.qth +
+          '</td><td class="num">' + de(x.rx_mhz, 4) + "</td><td>" + offText(x) + "</td><td>" + ton + '</td><td class="num">' + x.dist_km + "</td></tr>";
+      });
+    });
+    tb.innerHTML = html || '<tr><td colspan="6">Keine Relais in diesem Umkreis.</td></tr>';
+    $("relais-count").textContent = n + " Relais";
+    renderManual();
+  }
+  $("relais-tbody").addEventListener("click", function (e) {
+    var tr = e.target.closest("tr[data-i]"); if (!tr) { return; }
+    if (window.relaisSelect) { window.relaisSelect(Number(tr.dataset.i)); }
+  });
+  function setMaxKm(v) {
+    maxKm = Number(v); window.relaisMaxKm = maxKm;
+    Array.prototype.forEach.call(document.querySelectorAll(".relais-km-select"), function (s) { s.value = String(maxKm); });
+    try { localStorage.setItem("relais-maxkm", String(maxKm)); } catch (e) {}
+    renderTable();
+    document.dispatchEvent(new Event("relais-maxkm-changed"));
+  }
+  Array.prototype.forEach.call(document.querySelectorAll(".relais-km-select"), function (s) {
+    s.addEventListener("change", function () { setMaxKm(this.value); });
+  });
+  (function () { var v = null; try { v = localStorage.getItem("relais-maxkm"); } catch (e) {} if (v !== null) { setMaxKm(v); } })();
+  $("relais-sort").addEventListener("change", function () { sortBy = this.value; renderTable(); });
+  document.querySelector(".relais-filter").addEventListener("click", function (e) {
+    var b = e.target.closest("button"); if (!b) { return; }
+    band = b.dataset.band;
+    Array.prototype.forEach.call(this.querySelectorAll("button"), function (x) { x.classList.toggle("is-on", x === b); });
+    renderTable();
+  });
+  fetch("/api/rig/relais").then(function (r) { return r.json(); }).then(function (d) {
+    list = d.relais || [];
+    var src = d.source_url ? '<a href="' + d.source_url + '" target="_blank" rel="noopener">' + d.source + "</a>" : (d.source || "");
+    var stand = d.fetched_at ? " · Stand " + new Date(d.fetched_at * 1000).toLocaleString("de-DE", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "";
+    $("relais-source").innerHTML = "Quelle: " + src + (d.locator ? " · um " + d.locator : "") + stand;
+    renderTable();
+  })
+    .catch(function () { $("relais-tbody").innerHTML = '<tr><td colspan="6">Relaisliste nicht lesbar.</td></tr>'; });
+  document.addEventListener("rig-tracking-changed", function () { setTimeout(pollState, 400); });
+
+  tick(); setInterval(tick, 1000);
+  pollState(); setInterval(pollState, 2000);
+  pollMeter(); setInterval(pollMeter, 1000);
+  setInterval(renderManual, 700);
+})();
+</script>
+
+<script>
+(function () {
+  var b = document.getElementById("rig-reconnect");
+  if (!b) { return; }
+  b.addEventListener("click", function () {
+    var label = b.textContent, out = document.getElementById("rig-reconnect-msg");
+    b.disabled = true; b.textContent = "⟳ verbinde …";
+    if (out) { out.textContent = "kappanhang wird neu gestartet – bis zu 30 s …"; out.className = "rig-reconnect-msg"; }
+    fetch("/api/rig/reconnect", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" })
+      .then(function (r) { return r.json().then(function (d) { if (!r.ok) { throw new Error(d.detail || ("HTTP " + r.status)); } return d; }); })
+      .then(function (d) { if (out) { out.textContent = d.message; out.className = "rig-reconnect-msg is-ok"; } })
+      .catch(function (e) { if (out) { out.textContent = "Neu verbinden fehlgeschlagen: " + e.message; out.className = "rig-reconnect-msg is-err"; } })
+      .then(function () { b.disabled = false; b.textContent = label; });
+  });
+})();
+</script>
+{% endblock %}

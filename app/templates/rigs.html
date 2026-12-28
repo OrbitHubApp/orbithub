@@ -1,0 +1,233 @@
+{% extends "base.html" %}
+
+{% block title %}Funkgeräte — {{ app_name }}{% endblock %}
+
+{% block nav_rigs %}active{% endblock %}
+
+{% block page_heading %}Funkgeräte{% endblock %}
+
+{% block content %}
+<div data-rig-keep>
+<span data-pause-auto-refresh style="display:none"></span>
+<section class="mission-hero sources-hero">
+  <div>
+    <div class="eyebrow">Funkbetrieb</div>
+    <h2>IC-705 und IC-7300</h2>
+    <p>
+      Hier wählst du, welches Funkgerät OrbitHub gerade steuert. Doppler-Verfolgung,
+      Live-Beobachtung, Handbetrieb, Relais-Scan und die digitalen Betriebsarten
+      arbeiten immer mit dem aktiven Gerät. Der IC-705 hängt per WLAN am Q8B, der
+      IC-7300 per USB am Mac – dort läuft die OrbitHub-Brücke.
+    </p>
+  </div>
+</section>
+
+<div class="rigs-grid" id="rigs-grid">
+  <p class="rig-note">Lade Funkgeräte …</p>
+</div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+  "use strict";
+  var grid = document.getElementById("rigs-grid");
+  var data = null;
+  var timer = null;
+
+  function api(m, u, b) { return window.OrbitRigs ? window.OrbitRigs.api(m, u, b) : Promise.reject(new Error("rigs.js fehlt")); }
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  function digits(hz) {
+    var s = String(Math.round(hz));
+    var out = "";
+    while (s.length > 3) { out = "." + s.slice(-3) + out; s = s.slice(0, -3); }
+    return s + out;
+  }
+  function modeLabel(m) { return m && m.indexOf("PKT") === 0 ? m.slice(3) + "-D" : (m || "—"); }
+
+  function lcd(r) {
+    var st = r.state || {};
+    if (!st.reachable) {
+      return '<div class="rig-lcd is-down"><div class="rig-lcd-freq">---.---.---</div><div class="rig-lcd-sub">' +
+        esc(st.error || "nicht erreichbar") + "</div></div>";
+    }
+    return '<div class="rig-lcd"><div class="rig-lcd-freq">' + digits(st.frequency_hz) + '</div><div class="rig-lcd-sub">' +
+      esc(modeLabel(st.mode)) + " · " + (st.passband_hz ? (st.passband_hz / 1000).toLocaleString("de-DE") + " kHz Filter" : "") + "</div></div>";
+  }
+
+  function card705(r) {
+    return '<div class="rig-card' + (data.active === r.id ? " is-active" : "") + '">' +
+      head(r) + lcd(r) +
+      '<dl class="rig-dl"><dt>Bereich</dt><dd>' + ranges(r) + "</dd>" +
+      "<dt>Bänder</dt><dd>KW, 6 m, 2 m, 70 cm · max. 10 W</dd>" +
+      "<dt>Satelliten</dt><dd>ja (2 m / 70 cm)</dd></dl>" +
+      activateRow(r) + "</div>";
+  }
+
+  function ranges(r) {
+    return r.ranges_mhz.map(function (x) {
+      return String(x[0]).replace(".", ",") + "–" + String(x[1]).replace(".", ",") + " MHz";
+    }).join(" · ");
+  }
+
+  function head(r) {
+    var on = data.active === r.id;
+    return '<div class="rig-card-head"><div><div class="rig-card-name">' + esc(r.name) + '</div><div class="rig-card-conn">' +
+      esc(r.connection) + '</div></div><span class="rig-badge ' + (on ? "is-on" : "is-off") + '">' + (on ? "aktiv" : "bereit") + "</span></div>";
+  }
+
+  function activateRow(r) {
+    if (data.active === r.id) return '<p class="rig-note is-ok">Dieses Gerät wird gerade von OrbitHub gesteuert.</p>';
+    return '<div class="rig-row"><button type="button" class="rig-btn is-primary" data-select="' + r.id + '">' + esc(r.name) +
+      " aktivieren</button><span class=\"rig-note\">Laufende Verfolgung, Scan und Digimode werden dabei beendet.</span></div>";
+  }
+
+  function card7300(r) {
+    var b = data.bridge || {};
+    var host = data.settings.ic7300_host || "";
+    var checks = "";
+    if (host) {
+      var reach = b && !b.unreachable;
+      checks = '<ul class="rig-checks">' +
+        '<li class="' + (reach ? "ok" : "bad") + '">Brücke auf dem Mac ' + (reach ? "erreichbar (v" + esc(b.version) + ")" : "nicht erreichbar") + "</li>" +
+        (reach ? '<li class="' + (b.connected ? "ok" : "bad") + '">CI-V ' + (b.connected ? esc(b.serial) + " · " + b.baud + " Baud" : esc(b.error || "keine Verbindung")) + "</li>" +
+          '<li class="' + (b.rx_running ? "ok" : "bad") + '">Empfangston ' + (b.rx_running ? "läuft (" + esc(b.audio_device) + ", Pegel " + (b.rx_peak == null ? "–" : b.rx_peak) + ")" : esc(b.rx_error || "läuft nicht")) + "</li>" +
+          '<li class="' + (b.tx_connected ? "ok" : "") + '">Sendeton-Weg ' + (b.tx_connected ? "verbunden" : "noch nicht verbunden") + "</li>" +
+          '<li class="' + (b.ptt ? "bad" : "ok") + '">PTT ' + (b.ptt ? "EIN" : "aus") + "</li>" : "") +
+        "</ul>";
+    }
+    var tuner = "";
+    if (data.active === r.id && r.state && r.state.reachable) {
+      var t = data.tuner;
+      tuner = '<div class="rig-section-title">Tuner</div>' +
+        '<div class="rig-row"><span class="rig-note">Tuner ist ' + (t === 1 ? "<b>ein</b>" : t === 2 ? "<b>am Abstimmen</b>" : t === 0 ? "<b>aus</b>" : "unbekannt") + "</span>" +
+        '<button type="button" class="rig-btn" data-tuner="' + (t === 1 ? "off" : "on") + '">' + (t === 1 ? "Tuner aus" : "Tuner ein") + "</button>" +
+        '<button type="button" class="rig-btn" data-tune="0">⟲ Abstimmen</button></div>' +
+        '<p class="rig-note">Abstimmen sendet kurz einen Träger auf der eingestellten Frequenz (höchstens mit der Leistungsgrenze). ' +
+        "Der IC-7300 speichert das Ergebnis je Frequenzbereich – einmal pro Band reicht.</p>" +
+        '<p class="rig-note" id="tune-msg"></p>';
+    }
+    return '<div class="rig-card' + (data.active === r.id ? " is-active" : "") + '">' +
+      head(r) + lcd(r) +
+      '<dl class="rig-dl"><dt>Bereich</dt><dd>' + ranges(r) + "</dd>" +
+      "<dt>Bänder</dt><dd>160 m – 6 m (4 m) · bis 100 W · eingebauter Tuner</dd>" +
+      "<dt>Satelliten</dt><dd>nur KW-Downlinks (z. B. AO-7 Mode A, 29,4 MHz)</dd></dl>" +
+      '<div class="rig-section-title">Mac-Brücke</div>' +
+      '<div class="rig-row"><label for="mac-host">IP-Adresse des Macs</label><input type="text" id="mac-host" value="' + esc(host) +
+      '" placeholder="192.168.178.…" autocomplete="off"><button type="button" class="rig-btn" id="mac-save">Speichern</button></div>' +
+      checks +
+      '<div class="rig-section-title">Leistungsgrenze</div>' +
+      '<div class="rig-row"><label for="pwr">höchstens</label><input type="number" id="pwr" min="1" max="100" step="1" value="' +
+      esc(b.max_power_w || 30) + '"> W <button type="button" class="rig-btn" id="pwr-save">Übernehmen</button></div>' +
+      '<p class="rig-note">Die Brücke setzt die Leistung vor jedem Senden und Abstimmen auf diesen Wert herunter, auch wenn am Gerät mehr eingestellt ist.</p>' +
+      volume() + tuner + activateRow(r) + '<p class="rig-note" id="r7300-msg"></p></div>';
+  }
+
+  var vol = null;
+  function volume() {
+    if (data.active !== "ic7300" || !vol || vol.af == null) return "";
+    return '<div class="rig-section-title">Lautstärke</div>' +
+      '<div class="rig-row rig-slider"><label for="vol-af">Lautsprecher (AF)</label><input type="range" id="vol-af" min="0" max="100" value="' + Math.round(vol.af * 100) + '"><b id="vol-af-v">' + Math.round(vol.af * 100) + ' %</b></div>' +
+      '<div class="rig-row rig-slider"><label for="vol-usb">Pegel zum Mac (USB)</label><input type="range" id="vol-usb" min="0" max="100" value="' + Math.round(vol.usb_af * 100) + '"><b id="vol-usb-v">' + Math.round(vol.usb_af * 100) + ' %</b></div>' +
+      '<p class="rig-note">Der USB-Pegel bestimmt, wie laut der Empfang beim Decoder ankommt (Werk: 50 %). Ist das Signal übersteuert, hier etwas zurücknehmen.</p>';
+  }
+
+  function render() {
+    var r705 = data.rigs.filter(function (r) { return r.id === "ic705"; })[0];
+    var r7300 = data.rigs.filter(function (r) { return r.id === "ic7300"; })[0];
+    var focus = document.activeElement && document.activeElement.id;
+    var hostVal = document.getElementById("mac-host") ? document.getElementById("mac-host").value : null;
+    var pwrVal = document.getElementById("pwr") ? document.getElementById("pwr").value : null;
+    grid.innerHTML = card705(r705) + card7300(r7300);
+    if (focus === "mac-host" && hostVal !== null) { document.getElementById("mac-host").value = hostVal; document.getElementById("mac-host").focus(); }
+    if (focus === "pwr" && pwrVal !== null) { document.getElementById("pwr").value = pwrVal; document.getElementById("pwr").focus(); }
+    bind();
+  }
+
+  function note(id, text, cls) {
+    var el = document.getElementById(id);
+    if (!el) return;
+    el.textContent = text;
+    el.className = "rig-note" + (cls ? " " + cls : "");
+  }
+
+  var volT = null;
+  function bindVol(id, key) {
+    var el = document.getElementById(id);
+    if (!el) return;
+    el.addEventListener("input", function () {
+      document.getElementById(id + "-v").textContent = el.value + " %";
+      paused = true;
+      clearTimeout(volT);
+      volT = setTimeout(function () {
+        var body = {}; body[key] = el.value / 100;
+        api("POST", "/api/rigs/volume", body).then(function (d) { vol = d; paused = false; })
+          .catch(function (e) { paused = false; note("r7300-msg", e.message, "is-error"); });
+      }, 200);
+    });
+  }
+
+  function bind() {
+    bindVol("vol-af", "af");
+    bindVol("vol-usb", "usb_af");
+    grid.querySelectorAll("[data-select]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        b.disabled = true;
+        api("POST", "/api/rigs/select", { rig: b.getAttribute("data-select") }).then(function () { window.location.reload(); })
+          .catch(function (e) { b.disabled = false; note("r7300-msg", e.message, "is-error"); });
+      });
+    });
+    var save = document.getElementById("mac-save");
+    if (save) save.addEventListener("click", function () {
+      save.disabled = true;
+      api("POST", "/api/rigs/settings", { ic7300_host: document.getElementById("mac-host").value }).then(function (d) {
+        data = d; render(); note("r7300-msg", "Adresse gespeichert.", "is-ok");
+      }).catch(function (e) { save.disabled = false; note("r7300-msg", e.message, "is-error"); });
+    });
+    var pwr = document.getElementById("pwr-save");
+    if (pwr) pwr.addEventListener("click", function () {
+      pwr.disabled = true;
+      api("POST", "/api/rigs/power", { max_power_w: document.getElementById("pwr").value }).then(function (d) {
+        note("r7300-msg", "Leistungsgrenze jetzt " + d.bridge.max_power_w + " W.", "is-ok"); pwr.disabled = false;
+      }).catch(function (e) { pwr.disabled = false; note("r7300-msg", e.message, "is-error"); });
+    });
+    grid.querySelectorAll("[data-tuner]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        b.disabled = true;
+        api("POST", "/api/rigs/tuner", { action: b.getAttribute("data-tuner") }).then(refresh)
+          .catch(function (e) { b.disabled = false; note("tune-msg", e.message, "is-error"); });
+      });
+    });
+    var tune = grid.querySelector("[data-tune]");
+    if (tune) tune.addEventListener("click", function () {
+      if (tune.getAttribute("data-tune") === "0") {
+        tune.setAttribute("data-tune", "1"); tune.classList.add("is-armed"); tune.textContent = "Wirklich senden? Klick";
+        setTimeout(function () { if (tune.getAttribute("data-tune") === "1") { tune.setAttribute("data-tune", "0"); tune.classList.remove("is-armed"); tune.textContent = "⟲ Abstimmen"; } }, 4000);
+        return;
+      }
+      tune.setAttribute("data-tune", "2"); tune.disabled = true; tune.textContent = "Stimmt ab …"; paused = true;
+      api("POST", "/api/rigs/tuner", { action: "tune" }).then(function (d) {
+        paused = false; return refresh().then(function () { note("tune-msg", d.message, d.state === 1 ? "is-ok" : "is-error"); });
+      }).catch(function (e) { paused = false; tune.disabled = false; note("tune-msg", e.message, "is-error"); });
+    });
+  }
+
+  var paused = false;
+  function refresh() {
+    return api("GET", "/api/rigs?details=1").then(function (d) {
+      data = d;
+      return (d.active === "ic7300" ? api("GET", "/api/rigs/volume").then(function (v) { vol = v; }).catch(function () { vol = null; }) : Promise.resolve())
+        .then(function () { render(); });
+    })
+      .catch(function (e) { grid.innerHTML = '<p class="rig-note is-error">' + esc(e.message) + "</p>"; });
+  }
+  function loop() {
+    clearTimeout(timer);
+    var busy = document.activeElement && /^(mac-host|pwr|vol-af|vol-usb)$/.test(document.activeElement.id);
+    (paused || busy ? Promise.resolve() : refresh()).then(function () { timer = setTimeout(loop, 4000); });
+  }
+  loop();
+})();
+</script>
+{% endblock %}

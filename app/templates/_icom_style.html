@@ -1,0 +1,344 @@
+<style>
+/* ===== IC-705-Seite im Stil des Funkgeraets ===== */
+.icom {
+  --icom-case-hi: #104D4D;
+  --icom-case: #0D4040;
+  --icom-case-lo: #092D2D;
+  --icom-screen: #072323;
+  --icom-line: #104D4D;
+  --icom-text: #ECF6F2;
+  --icom-dim: #BEE0D2;
+  --icom-cyan: #9FDCC3;
+  --icom-amber: #9FDCC3;
+  --icom-red: #FF4747;
+  --icom-green: #63DB77;
+  --icom-mono: Archivo, "Helvetica Neue", sans-serif;
+}
+.icom [hidden], .icom-dialog [hidden] { display: none !important; }
+
+/* --- Gehaeuse --- */
+.icom-radio {
+  background: linear-gradient(180deg, var(--icom-case-hi) 0%, var(--icom-case) 18%, var(--icom-case-lo) 100%);
+  border-radius: 3px;
+  padding: 14px 18px 18px;
+  box-shadow: 0 1px 0 rgba(8, 38, 38, 0.12) inset, 0 -2px 0 rgba(6, 27, 27, 0.5) inset, 0 18px 40px rgba(6, 27, 27, 0.45);
+  border: 1px solid #104D4D;
+  margin-bottom: 1.2rem;
+}
+.icom-radio-top { display: flex; align-items: baseline; gap: 0.9em; padding: 2px 6px 12px; flex-wrap: wrap; }
+.icom-logo { font-weight: 800; font-size: 24px; letter-spacing: 0.08em; color: #EDF7F3; font-style: italic; }
+.icom-model { font-weight: 700; font-size: 18px; letter-spacing: 0.06em; color: #E7F3EE; }
+.icom-tag { font-size: 13px; letter-spacing: 0.14em; color: var(--icom-dim); }
+.icom-pwr { margin-left: auto; display: flex; align-items: center; gap: 0.45em; font-size: 13px; letter-spacing: 0.14em; color: var(--icom-dim); }
+.icom .ic705-dot { width: 9px; height: 9px; border-radius: 50%; background: #105050; display: inline-block; }
+.icom .ic705-dot.is-ok { background: var(--icom-green); box-shadow: 0 0 6px var(--icom-green); }
+.icom .ic705-dot.is-bad { background: var(--icom-red); box-shadow: 0 0 6px var(--icom-red); }
+
+.icom-radio-face { display: grid; grid-template-columns: minmax(0, 1fr) 230px; gap: 16px; align-items: stretch; }
+@media (max-width: 980px) { .icom-radio-face { grid-template-columns: 1fr; } }
+
+/* --- Display (Touchscreen) --- */
+.icom-screen {
+  background: radial-gradient(ellipse at 50% -20%, #0A3131 0%, var(--icom-screen) 60%);
+  border-radius: 3px;
+  border: 3px solid #104D4D;
+  box-shadow: 0 0 0 1px #0C3D3D, inset 0 0 30px rgba(6, 27, 27, 0.8);
+  padding: 8px 12px 10px;
+  color: var(--icom-text);
+  min-width: 0;
+}
+.icom-statusbar { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; padding-bottom: 6px; border-bottom: 1px solid var(--icom-line); }
+.icom-statusbar-spacer { flex: 1; }
+.icom-chip {
+  font-family: Archivo, "Helvetica Neue", sans-serif; font-size: 13px; font-weight: 700; letter-spacing: 0.06em;
+  padding: 1px 7px; border-radius: 3px; border: 1px solid #1C8787; background: #0A3030; color: #EAF5F0;
+}
+.icom-chip-mode { background: #115353; color: #DBEEE6; border-color: #115454; min-width: 3.2em; text-align: center; }
+.icom-chip.is-live { background: rgba(159, 220, 195, 0.18); border-color: var(--icom-cyan); color: var(--icom-cyan); }
+.icom-chip.is-track { background: rgba(159, 220, 195, 0.16); border-color: var(--icom-amber); color: var(--icom-amber); }
+.icom-clock { font-family: Archivo, "Helvetica Neue", sans-serif; font-size: 13px; color: var(--icom-dim); font-variant-numeric: tabular-nums; }
+
+.icom-main-freq { display: flex; align-items: baseline; justify-content: flex-end; gap: 0.35em; padding: 10px 4px 0; }
+.icom-main-row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 10px 24px; padding-top: 8px; }
+.icom-freqblock { margin-left: auto; }
+.icom-satblock { min-width: 0; flex: 1 1 300px; padding: 2px 4px; }
+.icom-sat-name { font-size: clamp(1.6rem, 3.4vw, 2.3rem); font-weight: 700; line-height: 1.05; color: var(--icom-amber); letter-spacing: 0.01em; }
+.icom-sat-name small { display: inline-block; margin-left: 0.5em; font-size: 0.5em; font-weight: 600; color: var(--icom-dim); vertical-align: middle; }
+.icom-sat-when { margin-top: 6px; font-size: 15px; color: #E3F2EC; }
+.icom-sat-when b { font-family: Archivo, "Helvetica Neue", sans-serif; font-size: 18px; color: #F1F8F5; }
+.icom-sat-countdown { font-family: Archivo, "Helvetica Neue", sans-serif; font-variant-numeric: tabular-nums; font-weight: 700; font-size: clamp(1.5rem, 3vw, 2rem); color: var(--icom-amber); margin-top: 2px; }
+.icom-sat-info { font-size: 13px; color: var(--icom-dim); margin-top: 3px; }
+.icom-satblock.is-live .icom-sat-name, .icom-satblock.is-live .icom-sat-countdown { color: var(--icom-green); text-shadow: 0 0 10px rgba(99, 219, 119, 0.35); }
+.icom-satblock.is-soon .icom-sat-countdown { animation: icom-blink 1s ease-in-out infinite; }
+.icom-satblock.is-nodoppler .icom-sat-when { color: #FF5F5F; font-weight: 700; }
+.icom-key.is-attention { animation: icom-attn 1s ease-in-out infinite; color: #F1F8F5; }
+@keyframes icom-attn { 50% { box-shadow: 0 0 0 2px var(--icom-green), 0 0 14px var(--icom-green); } }
+.icom-satblock.is-idle .icom-sat-name { color: #A6D4C1; }
+.icom-satblock.is-relais .icom-sat-name { color: var(--icom-cyan); }
+.icom-satblock.is-relais .icom-sat-countdown { color: var(--icom-cyan); font-size: clamp(1.1rem, 2.2vw, 1.5rem); }
+.icom-satblock.is-past .icom-sat-name { color: #C8E5D9; }
+.icom-keygrid-4 { grid-template-columns: repeat(4, 1fr); }
+.icom-sql-slider { width: 100%; accent-color: var(--icom-amber); margin: 2px 0 6px; }
+.icom-sql-hint { font-size: 13px; color: var(--icom-dim); margin-top: 4px; line-height: 1.3; }
+#icom-sql-val { color: var(--icom-amber); font-family: Archivo, "Helvetica Neue", sans-serif; letter-spacing: 0; }
+.icom-chip-sql.is-open { background: rgba(99, 219, 119, 0.18); border-color: var(--icom-green); color: var(--icom-green); }
+.icom-chip-sql.is-closed { color: var(--icom-dim); }
+.icom-meter { display: flex; align-items: center; gap: 8px; padding: 6px 4px 8px; }
+.icom-meter-label { font-family: Archivo, "Helvetica Neue", sans-serif; font-weight: 700; color: var(--icom-cyan); }
+.icom-meter-track { position: relative; flex: 1; height: 26px; }
+.icom-meter-fill { position: absolute; left: 0; top: 2px; height: 9px; width: 0; border-radius: 1px;
+  background: linear-gradient(90deg, #115353 0%, #115353 49.8%, #FF4747 49.8%, #FF4747 100%); background-size: var(--icom-meter-w, 100%) 100%; transition: width 0.25s ease-out; }
+.icom-meter-scale { position: absolute; left: 0; right: 0; top: 13px; height: 13px; border-top: 1px solid #115454; font-family: Archivo, "Helvetica Neue", sans-serif; font-size: 13px; color: var(--icom-dim); }
+.icom-meter-scale span { position: absolute; top: 1px; transform: translateX(-50%); }
+.icom-meter-scale span.is-plus { color: #FF5F5F; }
+.icom-meter-val { min-width: 4.8em; text-align: right; font-family: Archivo, "Helvetica Neue", sans-serif; font-size: 13px; color: #F1F8F5; }
+.icom-row.is-selected { box-shadow: inset 3px 0 0 var(--icom-cyan); background: rgba(159, 220, 195, 0.06); }
+.icom-alias { font-size: 13px; color: var(--icom-dim); font-weight: 600; margin-left: 4px; }
+.icom .ic705-radio-freq {
+  font-family: Archivo, "Helvetica Neue", sans-serif; font-weight: 700; font-variant-numeric: tabular-nums;
+  font-size: clamp(2.2rem, 5.6vw, 3.6rem); letter-spacing: 0.02em; line-height: 1;
+  color: #F1F8F5; text-shadow: 0 0 10px rgba(241, 250, 245, 0.25);
+}
+.icom .ic705-radio-unit { font-size: 15px; color: var(--icom-dim); }
+.icom .ic705-radio-lcd.is-offline .ic705-radio-freq { color: #C1E1D4; text-shadow: none; }
+.icom .ic705-radio-meta { text-align: right; font-size: 13px; color: var(--icom-dim); padding: 2px 4px 8px; }
+
+/* Sub-Anzeige: Doppler */
+.icom .rig-freq-display { border-top: 1px solid var(--icom-line); border-bottom: 1px solid var(--icom-line); padding: 7px 2px 8px; }
+.icom-sub-head { display: flex; align-items: center; gap: 0.5em; font-size: 13px; color: var(--icom-dim); min-height: 1.3em; }
+.icom .rig-freq-display.is-live .icom-sub-head { color: var(--icom-text); }
+.icom .rig-freq-live-dot { width: 8px; height: 8px; border-radius: 50%; background: #104C4C; flex-shrink: 0; }
+.icom .rig-freq-display.is-live .rig-freq-live-dot { background: var(--icom-amber); box-shadow: 0 0 6px var(--icom-amber); animation: icom-blink 1.4s ease-in-out infinite; }
+@keyframes icom-blink { 50% { opacity: 0.3; } }
+.icom-sub-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 4px 14px; margin-top: 5px; }
+.icom-sub-cell { display: flex; flex-direction: column; min-width: 0; }
+.icom-sub-label { font-size: 13px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--icom-cyan); opacity: 0.85; }
+.icom-sub-value { font-family: Archivo, "Helvetica Neue", sans-serif; font-variant-numeric: tabular-nums; font-size: 24px; font-weight: 700; color: #A6D4C1; white-space: nowrap; }
+.icom .rig-freq-display.is-live .icom-sub-rx .icom-sub-value { color: #F1F8F5; }
+.icom .rig-freq-display.is-live .icom-sub-tx .icom-sub-value { color: var(--icom-red); }
+.icom .rig-freq-display.is-live .rig-countdown-digits, .icom .rig-countdown-digits { color: var(--icom-amber); }
+.icom .rig-freq-digits.rig-freq-flash { animation: icom-flash 0.3s ease-out; }
+@keyframes icom-flash { 0% { filter: brightness(1.8); } 100% { filter: brightness(1); } }
+
+/* Scope / Wasserfall */
+.icom-scope { margin-top: 8px; }
+.icom-scope-bar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; font-size: 13px; letter-spacing: 0.1em; color: var(--icom-dim); padding-bottom: 4px; }
+.icom-scope-title { color: var(--icom-cyan); font-weight: 700; }
+.icom-scope-ctl { display: flex; align-items: center; gap: 6px; }
+.icom-scope-ctl select { background: #092A2A; color: var(--icom-text); border: 1px solid #125656; border-radius: 3px; font: inherit; font-size: 13px; letter-spacing: 0; padding: 1px 4px; }
+.icom-scope-ctl input[type="range"] { width: 110px; accent-color: var(--icom-cyan); }
+.icom-scope-help { margin-left: auto; width: 1.5em; height: 1.5em; border-radius: 50%; border: 1px solid #156767; display: inline-flex; align-items: center; justify-content: center; cursor: help; }
+.icom .ic705-wf-scale { position: relative; height: 1.3em; border: 1px solid #104E4E; border-bottom: none; background: #082626; font-size: 13px; font-variant-numeric: tabular-nums; overflow: hidden; color: var(--icom-dim); }
+.icom .ic705-wf-scale span { position: absolute; top: 0.15em; transform: translateX(-50%); white-space: nowrap; }
+.icom .ic705-wf-canvas { display: block; width: 100%; height: 150px; background: #072323; border: 1px solid #104E4E; border-top: none; image-rendering: pixelated; }
+.icom-screen-msg { margin: 6px 0 0; font-size: 13px; }
+.icom .rig-control-error { color: #FF5F5F; }
+
+/* --- Tasten --- */
+.icom-keys { display: flex; flex-direction: column; gap: 10px; }
+.icom-keygroup-label { font-size: 13px; letter-spacing: 0.16em; color: var(--icom-dim); margin: 0 0 4px 2px; }
+.icom-keygrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.icom-keygrid-2 { grid-template-columns: repeat(2, 1fr); }
+.icom-keygrid-1 { grid-template-columns: 1fr; }
+.icom-key {
+  position: relative; padding: 9px 4px 7px; border-radius: 3px; cursor: pointer;
+  font: inherit; font-size: 13px; font-weight: 700; letter-spacing: 0.05em; color: #EBF5F1;
+  background: linear-gradient(180deg, #135C5C 0%, #0F4B4B 55%, #0E4444 100%);
+  border: 1px solid #104D4D;
+  box-shadow: 0 1px 0 rgba(8, 38, 38, 0.18) inset, 0 2px 0 #061D1D, 0 3px 6px rgba(6, 27, 27, 0.35);
+}
+.icom-key::before { content: ""; position: absolute; left: 30%; right: 30%; top: 3px; height: 2px; border-radius: 2px; background: #0B3636; }
+.icom-key:hover:not(:disabled) { background: linear-gradient(180deg, #166A6A 0%, #104E4E 55%, #0F4848 100%); }
+.icom-key:active:not(:disabled) { transform: translateY(1px); box-shadow: 0 1px 0 rgba(8, 38, 38, 0.1) inset, 0 1px 0 #061D1D; }
+.icom-key:disabled { opacity: 0.45; cursor: default; }
+.icom-key.is-active { color: #F1F8F5; }
+.icom-key.is-active::before { background: var(--icom-amber); box-shadow: 0 0 6px var(--icom-amber); }
+.icom-key-go { color: #92E6A0; }
+.icom-key-go:disabled::before { background: var(--icom-green); box-shadow: 0 0 6px var(--icom-green); }
+.icom-key-stop { color: #FF7373; }
+.icom #ic705-wf-toggle.is-on::before { background: var(--icom-cyan); box-shadow: 0 0 6px var(--icom-cyan); }
+.icom-key-amsat { color: #F2C14E; }
+
+/* --- Menue-Karten (wie die Menues im IC-705-Display) --- */
+.icom .vfo-seg { display: inline-flex; border: 1px solid #115454; border-radius: 3px; overflow: hidden; }
+.icom .vfo-seg button { background: #082727; color: var(--icom-dim); border: 0; border-right: 1px solid #115454; padding: 5px 8px; min-width: 2.2em; font: inherit; font-size: 13px; cursor: pointer; }
+.icom .vfo-seg button:last-child { border-right: 0; }
+.icom .vfo-seg button.is-active { background: #0D4141; color: var(--icom-amber); font-weight: 700; }
+.icom .vfo-offset-wrap { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+.icom .vfo-offset { flex: 0 0 4.6em; min-width: 0; width: 4.6em; }
+.icom .vfo-tone { flex: 0 0 auto; min-width: 0; }
+.icom .vfo-relais-info { margin: 0 0 6px; }
+.icom .vfo-scan-band { flex: 1 1 auto; min-width: 7em; }
+.icom .vfo-scan-status { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; justify-content: space-between; margin: 2px 0 8px; padding: 6px 8px; border: 1px solid #146161; border-radius: 3px; background: #092A2A; font-size: 13px; font-variant-numeric: tabular-nums; }
+.icom .vfo-scan-status.is-paused { border-color: var(--icom-amber); background: rgba(159, 220, 195, 0.08); }
+.icom .vfo-scan-status.is-paused .vfo-scan-text b { color: var(--icom-amber); }
+.icom .vfo-scan-actions { display: inline-flex; gap: 6px; }
+.icom .vfo-relais-info b { color: var(--icom-amber); }
+.icom .vfo-unit { font-size: 13px; color: var(--icom-dim); }
+.icom .vfo-offset:disabled, .icom .vfo-tone:disabled { opacity: 0.4; }
+.icom-panels { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.2rem; margin-bottom: 1.2rem; align-items: stretch; }
+.icom-overview { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.2rem; align-items: stretch; }
+.icom-panels > .icom-menu { display: flex; flex-direction: column; }
+.icom-panels > .icom-menu > .icom-menu-body { flex: 1 1 auto; }
+.icom-col > .icom-menu:last-child { flex: 1 1 auto; }
+@media (max-width: 1250px) { .icom-panels, .icom-overview { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.icom-col { display: flex; flex-direction: column; gap: 1.2rem; min-width: 0; }
+.sstv-screen { position: relative; background: #072323; border: 1px solid #104D4D; border-radius: 3px; overflow: hidden; aspect-ratio: 320 / 256; box-shadow: 0 0 0 1px #061B1B inset, 0 0 18px rgba(159, 220, 195, 0.06) inset; }
+.sstv-screen canvas { display: block; width: 100%; height: 100%; }
+.sstv-overlay { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; text-align: center; padding: 1.2em; font-size: 13px; color: var(--icom-dim); background: radial-gradient(ellipse at center, rgba(8, 38, 38, 0.6), rgba(7, 35, 35, 0.92)); }
+.sstv-meta { display: flex; gap: 0.8em; align-items: baseline; margin: 8px 0 4px; font-family: Archivo, "Helvetica Neue", sans-serif; font-size: 13px; color: var(--icom-dim); flex-wrap: wrap; }
+.sstv-mode { color: var(--icom-amber); font-weight: 700; font-size: 15px; }
+.sstv-tone { margin-left: auto; color: var(--icom-cyan); }
+.sstv-bar { height: 4px; background: #0A3030; border-radius: 2px; overflow: hidden; }
+.sstv-bar div { height: 100%; width: 0; background: var(--icom-green); box-shadow: 0 0 6px var(--icom-green); transition: width 0.3s; }
+.sstv-tonebar { position: relative; height: 8px; margin: 7px 0 10px; border-radius: 3px; background: linear-gradient(90deg, #0D4141 0%, #0D4141 20.8%, #082626 20.8%, #082626 33.3%, #072121 33.3%, #125757 100%); opacity: 0.85; }
+.sstv-tonebar i { position: absolute; top: -2px; bottom: -2px; width: 1px; background: #1B8383; }
+.sstv-tonebar b { position: absolute; top: -3px; width: 3px; height: 14px; margin-left: -1px; background: var(--icom-cyan); box-shadow: 0 0 5px var(--icom-cyan); display: none; }
+.sstv-keys { margin-bottom: 6px; }
+.icom #sstv-toggle.is-on::before { background: var(--icom-green); box-shadow: 0 0 6px var(--icom-green); }
+.sstv-check { display: flex; gap: 0.5em; align-items: center; font-size: 13px; color: var(--icom-text); margin: 6px 0; cursor: pointer; }
+.sstv-file { display: inline-block; margin: 2px 0 4px; }
+.sstv-gallery { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 8px 0 4px; }
+.sstv-gallery:empty { display: none; }
+.sstv-thumb { position: relative; display: block; border: 1px solid #104F4F; border-radius: 3px; overflow: hidden; background: #072121; cursor: pointer; padding: 0; }
+.sstv-thumb img { display: block; width: 100%; aspect-ratio: 320 / 256; object-fit: cover; }
+.sstv-thumb span { position: absolute; left: 0; right: 0; bottom: 0; font-size: 13px; padding: 1px 3px; background: rgba(7, 33, 33, 0.65); color: #E9F5F0; font-family: Archivo, "Helvetica Neue", sans-serif; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sstv-thumb:hover { border-color: var(--icom-cyan); }
+@media (max-width: 820px) { .icom-panels, .icom-overview { grid-template-columns: 1fr; } }
+.icom-menu, .icom-dialog { background: #072323; border: 1px solid #104F4F; border-radius: 3px; overflow: hidden; color: var(--icom-text); box-shadow: 0 8px 22px rgba(6, 27, 27, 0.3); }
+.icom-menu-bar {
+  display: flex; justify-content: space-between; align-items: center; gap: 1em;
+  padding: 6px 12px; background: linear-gradient(180deg, #0F4A4A, #0C3D3D); border-bottom: 1px solid #115454;
+  font-size: 13px; font-weight: 700; letter-spacing: 0.14em; color: #E9F5F0;
+}
+.icom-menu-bar a { color: var(--icom-cyan); text-decoration: none; letter-spacing: 0.04em; font-weight: 600; }
+.icom-menu-note { font-weight: 600; letter-spacing: 0.02em; color: var(--icom-dim); }
+.icom-menu-body { padding: 12px 14px 14px; }
+.icom-menu-body h3 { margin: 0 0 10px; font-size: 18px; }
+.icom-field { display: flex; align-items: center; gap: 8px; margin: 6px 0; flex-wrap: wrap; }
+.icom-field-label { min-width: 6.6em; font-size: 13px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--icom-dim); }
+.icom-field-label-short { min-width: 0; }
+.icom-input { flex: 1; min-width: 8em; padding: 6px 8px; border-radius: 3px; border: 1px solid #115454; background: #082727; color: var(--icom-text); font: inherit; font-size: 15px; }
+.icom-input:focus { outline: none; border-color: var(--icom-cyan); box-shadow: 0 0 0 1px var(--icom-cyan); }
+.icom-input:disabled { opacity: 0.5; }
+.icom-input-time { flex: 0 0 5.5em; min-width: 0; font-family: Archivo, "Helvetica Neue", sans-serif; }
+select.icom-input option { color: #DDEEE7; }
+.icom-btn { padding: 6px 12px; border-radius: 3px; border: 1px solid #156868; background: linear-gradient(180deg, #104C4C, #0D4040); color: #EBF5F1; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+.icom-btn:hover:not(:disabled) { border-color: var(--icom-cyan); }
+.icom-btn:disabled { opacity: 0.45; cursor: default; }
+.icom-btn-small { padding: 4px 8px; font-size: 13px; }
+.icom-btn-live { color: var(--icom-cyan); }
+.icom-btn-stop { color: #FF5F5F; }
+.icom-btn-go { color: #DAEDE5; background: linear-gradient(180deg, #9FDCC3, #9FDCC3); border-color: #9FDCC3; }
+.icom-hint { font-size: 13px; color: var(--icom-dim); margin: 8px 0 0; }
+.icom .rig-mode-note { color: var(--icom-amber); }
+.icom .ic705-audio-health.is-ok { color: var(--icom-green); }
+.icom .ic705-audio-health.is-bad { color: var(--icom-amber); }
+.icom .rig-manual-freq { display: flex; flex-direction: column; }
+
+/* AMSAT-Schnellwahl im Transponder-Menue */
+.icom .rig-amsat-modes { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 8px 0 0; }
+.icom .rig-amsat-label { font-size: 13px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--icom-dim); min-width: 6.6em; }
+.icom .rig-amsat-btn { padding: 4px 9px; border-radius: 3px; border: 1px solid #146161; background: #092A2A; color: inherit; font: inherit; font-size: 13px; cursor: pointer; font-variant-numeric: tabular-nums; }
+.icom .rig-amsat-btn b { color: var(--icom-cyan); }
+.icom .rig-amsat-btn.is-active { border-color: var(--icom-amber); box-shadow: 0 0 0 1px rgba(159, 220, 195, 0.4); }
+.icom .rig-amsat-btn.is-active b { color: var(--icom-amber); }
+.icom .rig-amsat-btn.is-silent { opacity: 0.55; }
+
+/* Live-Beobachtung */
+#ic705-live-panel.is-live { border-color: var(--icom-cyan); box-shadow: 0 0 0 1px rgba(159, 220, 195, 0.3), 0 0 22px rgba(159, 220, 195, 0.12); }
+#ic705-live-panel.is-live .icom-menu-bar { background: linear-gradient(180deg, #0F4B4B, #0D4040); }
+.ic705-live-head { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; justify-content: space-between; }
+.ic705-live-head h3 { margin: 0; }
+.ic705-live-actions { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.ic705-live-actions .icom-input { flex: 0 0 auto; min-width: 0; }
+.ic705-bell-toggle { display: flex; gap: 0.3em; align-items: center; cursor: pointer; }
+.ic705-live-now { display: flex; flex-wrap: wrap; gap: 0.4em 1.2em; align-items: baseline; padding: 0.7em 0.9em; border-radius: 3px; background: rgba(159, 220, 195, 0.07); border: 1px solid rgba(159, 220, 195, 0.35); margin: 0.6em 0; }
+.ic705-live-now.is-idle { background: rgba(18, 87, 87, 0.03); border-color: #104F4F; }
+.ic705-live-sat { font-size: 1.25em; font-weight: 700; }
+.ic705-live-dot { display: inline-block; width: 0.6em; height: 0.6em; border-radius: 50%; background: var(--icom-cyan); margin-right: 0.4em; animation: icom-blink 1.4s infinite; }
+.ic705-live-mode { font-family: Archivo, "Helvetica Neue", sans-serif; font-size: 0.85em; padding: 0 0.45em; border-radius: 3px; background: #115353; color: #DBEEE6; }
+.ic705-live-figs { font-variant-numeric: tabular-nums; }
+.ic705-tick { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ic705-variants { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 0.4em; }
+.ic705-variants-label { font-size: 0.8em; color: var(--icom-dim); }
+.ic705-variant-btn { padding: 4px 9px; border-radius: 3px; border: 1px solid #146161; background: #092A2A; color: inherit; font: inherit; font-size: 0.85em; cursor: pointer; font-variant-numeric: tabular-nums; }
+.ic705-variant-btn b { color: var(--icom-cyan); }
+.ic705-variant-btn.is-active { border-color: var(--icom-amber); }
+.ic705-variant-btn.is-active b { color: var(--icom-amber); }
+.ic705-live-list { display: flex; flex-wrap: wrap; gap: 0.4em; margin: 0.3em 0 0.4em; }
+.ic705-live-chip { padding: 0.15em 0.6em; border-radius: 3px; border: 1px solid #115454; font-size: 0.82em; font-variant-numeric: tabular-nums; }
+.ic705-live-chip.is-current { border-color: var(--icom-cyan); color: var(--icom-cyan); }
+.icom .ic705-live-chip { background: #092A2A; color: inherit; font-family: inherit; cursor: pointer; }
+.icom .ic705-live-chip:hover:not(:disabled) { border-color: var(--icom-amber); }
+.icom .ic705-live-chip.is-pinned { border-color: var(--icom-amber); color: var(--icom-amber); }
+.icom .ic705-live-chip.is-auto { border-style: dashed; }
+.ic705-live-list-label { font-size: 0.8em; color: var(--icom-dim); align-self: center; }
+
+/* Ueberblick-Listen */
+.icom-legend { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 13px; color: var(--icom-dim); margin-bottom: 8px; align-items: center; }
+.icom-legend span { display: inline-flex; align-items: center; gap: 4px; }
+.icom-legend-note { margin-left: auto; }
+.icom-list { display: flex; flex-direction: column; max-height: 420px; overflow-y: auto; }
+.icom-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 7px 4px; border-bottom: 1px solid #104D4D; }
+.icom-row:last-child { border-bottom: none; }
+.icom-row.is-now { background: rgba(159, 220, 195, 0.07); box-shadow: inset 3px 0 0 var(--icom-amber); }
+.icom-row.is-dim { opacity: 0.55; }
+.icom-row-main { min-width: 0; }
+.icom-row-main small { display: block; color: var(--icom-dim); font-size: 13px; margin-top: 1px; }
+.icom-row-time { display: flex; flex-direction: column; align-items: flex-start; min-width: 4.6em; font-family: Archivo, "Helvetica Neue", sans-serif; font-variant-numeric: tabular-nums; }
+.icom-row-time small { font-size: 13px; color: var(--icom-dim); }
+.icom-now { color: var(--icom-amber); font-family: inherit; }
+.icom-row-freq { font-family: Archivo, "Helvetica Neue", sans-serif; font-size: 13px; color: var(--icom-dim); }
+.icom-tagmode { display: inline-block; font-family: Archivo, "Helvetica Neue", sans-serif; font-size: 13px; padding: 0 5px; border-radius: 3px; border: 1px solid #156464; color: #E8F4EF; margin: 1px 0; }
+.icom-tagmode.is-silent { border-style: dashed; opacity: 0.6; }
+.icom-tagmode.is-nofreq { opacity: 0.6; }
+.icom-modes { display: block; margin-top: 2px; }
+.icom-el { font-size: 13px; margin-left: 4px; }
+.icom-el.q-weak { color: #9FDCC3; } .icom-el.q-ok { color: #6FDD81; } .icom-el.q-good { color: var(--icom-green); }
+.icom-row-actions { display: flex; gap: 4px; }
+.icom-mini { width: 2.1em; height: 2.1em; border-radius: 3px; border: 1px solid #115454; background: linear-gradient(180deg, #0F4848, #0B3838); color: inherit; cursor: pointer; font-size: 15px; }
+.icom-mini:hover { border-color: var(--icom-cyan); }
+.icom-mini-report { color: #F2C14E; }
+.icom-slots { display: flex; gap: 2px; }
+.icom-slot { display: inline-block; width: 12px; height: 16px; border-radius: 2px; background: #0A3131; border: 1px solid #104D4D; }
+.icom-legend .icom-slot { width: 10px; height: 10px; }
+.icom-slot.s-heard { background: #F1FAF5; border-color: #F1FAF5; }
+.icom-slot.s-tlm { background: #9FDCC3; border-color: #9FDCC3; }
+.icom-slot.s-not_heard { background: #FF2F2F; border-color: #FF2F2F; }
+.icom-slot.s-conflict { background: #F2C14E; border-color: #F2C14E; }
+.icom-empty { color: var(--icom-dim); font-size: 13px; margin: 6px 0; }
+
+/* Polarplot */
+.icom .ic705-polar-card { padding: 4px; }
+.icom .ic705-polar-card svg { width: 100%; max-width: 330px; display: block; margin: 0 auto; }
+.icom .ic705-max-dot { fill: #9FDCC3; }
+.icom .ic705-now-dot { fill: var(--icom-amber); stroke: #F1F8F5; stroke-width: 1.2; filter: drop-shadow(0 0 4px var(--icom-amber)); }
+.icom .ic705-now-label { fill: var(--icom-amber); font-size: 13px; font-weight: 700; text-anchor: middle; paint-order: stroke; stroke: #DBEEE6; stroke-width: 2px; }
+.icom .ic705-live-sky { margin: 0 0 8px; padding: 6px 9px; border-radius: 3px; border: 1px solid rgba(159, 220, 195, 0.45); background: rgba(159, 220, 195, 0.07); font-size: 13px; font-variant-numeric: tabular-nums; }
+.icom .ic705-live-sky b { color: var(--icom-amber); }
+.icom .ic705-audibility { margin: 0 0 8px; padding: 6px 9px; border-radius: 3px; font-weight: 600; border: 1px solid; font-size: 15px; }
+.icom .ic705-audibility.q-weak { color: #9FDCC3; border-color: rgba(159, 220, 195, 0.5); background: rgba(159, 220, 195, 0.08); }
+.icom .ic705-audibility.q-ok { color: #6FDD81; border-color: rgba(111, 221, 129, 0.5); background: rgba(111, 221, 129, 0.08); }
+.icom .ic705-audibility.q-good { color: var(--icom-green); border-color: rgba(99, 219, 119, 0.55); background: rgba(99, 219, 119, 0.08); }
+.icom .ic705-audibility small { display: block; font-weight: 400; opacity: 0.85; margin-top: 2px; }
+.icom .ic705-pass-facts { display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; margin: 8px 0 0; font-size: 13px; }
+.icom .ic705-pass-facts dt { color: var(--icom-dim); }
+.icom .ic705-pass-facts dd { margin: 0; font-variant-numeric: tabular-nums; }
+
+/* Melde-Dialog */
+.icom-dialog { --icom-text: #ECF6F2; --icom-dim: #BEE0D2; --icom-cyan: #9FDCC3; --icom-amber: #9FDCC3; --icom-mono: Archivo, "Helvetica Neue", sans-serif; padding: 0; width: min(560px, 94vw); }
+.icom-dialog::backdrop { background: rgba(7, 33, 33, 0.6); }
+.icom-dialog .icom-field-label { color: var(--icom-dim); }
+.icom-dialog-sat { margin: 0 0 6px; font-weight: 700; color: var(--icom-amber); }
+.icom-field-radios label { display: inline-flex; gap: 4px; align-items: center; margin-right: 10px; font-size: 15px; }
+.icom-dialog-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; }
+.icom-dialog .rig-mode-note { color: var(--icom-amber); }
+
+.rig-reconnect { font: inherit; font-size: 13px; font-weight: 700; letter-spacing: 0.06em; padding: 3px 10px; border-radius: 3px; border: 1px solid #187474; background: #0F4A4A; color: #E5F3ED; cursor: pointer; margin-left: 10px; }
+.rig-reconnect:hover { border-color: #F1FAF5; color: #F1F8F5; }
+.rig-reconnect:disabled { opacity: 0.6; cursor: wait; }
+.rig-reconnect-msg { font-size: 13px; color: #C4E3D6; margin-left: 10px; }
+.rig-reconnect-msg.is-ok { color: #76DF88; }
+.rig-reconnect-msg.is-err { color: #FF4D4D; }
+</style>

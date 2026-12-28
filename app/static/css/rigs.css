@@ -1,0 +1,82 @@
+/* OrbitHub – Funkgeräte (Umschalter in der Navigation + Seite /rigs), Amber & Graphit */
+.rig-switch { margin: 4px 10px 8px; display: flex; flex-direction: column; gap: 6px; }
+.rig-switch:empty { display: none; }
+.rig-switch-seg { display: flex; border: 1px solid var(--iss-line, #0B4645); border-radius: 6px; overflow: hidden; background: var(--iss-screen, #F1FAF5); }
+.rig-switch-btn {
+  flex: 1 1 50%; padding: 6px 4px; border: 0; background: transparent; cursor: pointer;
+  font: 600 13px/1.1 var(--iss-mono, ui-monospace, monospace); letter-spacing: .04em;
+  color: var(--iss-dim, #24524E);
+}
+.rig-switch-btn + .rig-switch-btn { border-left: 1px solid var(--iss-line, #0B4645); }
+.rig-switch-btn:hover { color: var(--iss-ink, #072E2E); }
+.rig-switch-btn.is-active { background: var(--iss-yellow, #FF4B33); color: #072E2E; }
+.rig-switch-tune {
+  padding: 5px 8px; border: 1px solid var(--iss-yellow, #0B4645); border-radius: 6px; cursor: pointer;
+  background: transparent; color: var(--iss-yellow, #072E2E); font: 600 13px/1.2 var(--iss-sans, sans-serif);
+}
+.rig-switch-tune.is-armed { background: var(--iss-red, #D42A14); border-color: var(--iss-red, #A3200F); color: #072E2E; }
+.rig-switch-tune:disabled { opacity: .6; cursor: wait; }
+.rig-switch-msg { font-size: 13px; line-height: 1.35; color: var(--iss-dim, #24524E); }
+.rig-switch-msg:empty { display: none; }
+.rig-switch-msg.is-error { color: var(--iss-red, #A3200F); }
+
+/* Seite /rigs */
+.rigs-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 18px; margin-top: 18px; }
+.rig-card {
+  background: var(--iss-rack, #BDE8D8); border: 1px solid var(--iss-line, #0B4645); border-radius: 10px;
+  padding: 18px 20px; display: flex; flex-direction: column; gap: 14px; position: relative;
+}
+.rig-card.is-active { border-color: var(--iss-yellow, #0B4645); box-shadow: none; }
+.rig-card.is-active::before {
+  content: ""; position: absolute; left: 0; right: 0; top: 0; height: 6px; border-radius: 10px 10px 0 0;
+  background: var(--iss-stripe, repeating-linear-gradient(-45deg, #FF4B33 0 10px, #F1FAF5 10px 20px));
+}
+.rig-card-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.rig-card-name { font: 700 24px/1 var(--iss-mono, monospace); color: var(--iss-ink, #072E2E); letter-spacing: .03em; }
+.rig-card-conn { font-size: 13px; color: var(--iss-dim, #24524E); }
+.rig-badge { font: 600 13px/1 var(--iss-sans, sans-serif); text-transform: uppercase; letter-spacing: .08em; padding: 5px 8px; border-radius: 4px; }
+.rig-badge.is-on { background: var(--iss-yellow, #FF4B33); color: #072E2E; }
+.rig-badge.is-off { border: 1px solid var(--iss-line, #0B4645); color: var(--iss-dim, #24524E); }
+.rig-lcd {
+  background: var(--iss-screen, #F1FAF5); border: 1px solid var(--iss-line, #0B4645); border-radius: 8px; padding: 12px 14px;
+  font-family: Archivo, "Helvetica Neue", sans-serif; color: var(--iss-yellow, #072E2E);
+}
+.rig-lcd-freq { font-size: 36px; font-weight: 700; letter-spacing: .04em; font-variant-numeric: tabular-nums; }
+.rig-lcd-sub { font-size: 13px; color: var(--iss-dim, #24524E); margin-top: 4px; }
+.rig-lcd.is-down .rig-lcd-freq { color: var(--iss-dim, #24524E); opacity: .5; }
+.rig-dl { display: grid; grid-template-columns: max-content 1fr; gap: 6px 14px; font-size: 13px; margin: 0; }
+.rig-dl dt { color: var(--iss-dim, #24524E); }
+.rig-dl dd { margin: 0; color: var(--iss-ink, #072E2E); word-break: break-word; }
+.rig-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.rig-row label { font-size: 13px; color: var(--iss-dim, #24524E); min-width: 120px; }
+.rig-row input[type=text], .rig-row input[type=number] {
+  background: var(--iss-screen, #F1FAF5); color: var(--iss-ink, #072E2E); border: 1px solid var(--iss-line, #0B4645);
+  border-radius: 6px; padding: 7px 9px; font: 15px var(--iss-mono, monospace); width: 170px;
+}
+.rig-row input[type=number] { width: 80px; }
+.rig-btn {
+  padding: 7px 12px; border-radius: 6px; border: 1px solid var(--iss-line, #0B4645); cursor: pointer;
+  background: var(--iss-rack-2, #BDE8D8); color: var(--iss-ink, #072E2E); font: 600 13px var(--iss-sans, sans-serif);
+}
+.rig-btn:hover { border-color: var(--iss-yellow, #0B4645); }
+.rig-btn.is-primary { background: var(--iss-yellow, #FF4B33); border-color: var(--iss-yellow, #0B4645); color: #072E2E; }
+.rig-btn.is-danger, .rig-btn.is-armed { background: var(--iss-red, #D42A14); border-color: var(--iss-red, #A3200F); color: #072E2E; }
+.rig-btn:disabled { opacity: .55; cursor: default; }
+.rig-section-title { font: 600 13px/1 var(--iss-sans, sans-serif); text-transform: uppercase; letter-spacing: .1em; color: var(--iss-yellow, #072E2E); margin: 4px 0 -4px; }
+.rig-note { font-size: 13px; line-height: 1.45; color: var(--iss-dim, #24524E); margin: 0; }
+.rig-note.is-error { color: var(--iss-red, #A3200F); }
+.rig-note.is-ok { color: var(--iss-yellow, #072E2E); }
+.rig-checks { list-style: none; padding: 0; margin: 0; display: grid; gap: 4px; font-size: 13px; }
+.rig-checks li::before { content: "○ "; color: var(--iss-dim, #24524E); }
+.rig-checks li.ok::before { content: "● "; color: var(--iss-yellow, #072E2E); }
+.rig-checks li.bad::before { content: "● "; color: var(--iss-red, #A3200F); }
+.rig-switch-vol { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--iss-dim, #24524E); }
+.rig-switch-vol input { flex: 1 1 auto; min-width: 0; accent-color: var(--iss-yellow, #072E2E); }
+.rig-switch-vol b { font: 600 13px var(--iss-mono, monospace); min-width: 3.2em; text-align: right; color: var(--iss-ink, #072E2E); }
+.rig-heading-badge {
+  display: inline-block; margin-left: 12px; padding: 3px 9px; border-radius: 5px; vertical-align: middle;
+  background: var(--iss-yellow, #FF4B33); color: #072E2E; font: 700 0.55em/1.2 var(--iss-mono, monospace); letter-spacing: .04em;
+}
+.rig-slider { display: flex; align-items: center; gap: 10px; }
+.rig-slider input { flex: 1 1 auto; accent-color: var(--iss-yellow, #072E2E); }
+.rig-slider b { font: 600 13px var(--iss-mono, monospace); min-width: 3.5em; text-align: right; }

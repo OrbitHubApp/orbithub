@@ -63,11 +63,15 @@ SOURCE = os.environ.get("AUDIO_SOURCE", "kappanhang-IC-705")
 PORT = int(os.environ.get("DIGIMODE_PORT", "8767"))
 RIGCTLD = (os.environ.get("RIGCTLD_HOST", "127.0.0.1"), int(os.environ.get("RIGCTLD_PORT", "4532")))
 STATE_FILE = BASE_DIR / "state.json"
-LOG_DIR = BASE_DIR / "log"
+LOG_DIR = Path(os.environ.get("DIGIMODE_LOG_DIR", str(BASE_DIR / "log")))
 WORK_DIR = BASE_DIR / "work"
 
 RATE = 12000
 LATENCY = 0.10  # parec --latency-msec, Näherung für die Verzögerung im Puffer
+# Zusätzliche Laufzeit vor parec (z. B. IC-7300: Mac-Audio + Netz), Sekunden
+EXTRA_DELAY = float(os.environ.get("DIGIMODE_EXTRA_DELAY", "0"))
+RIG_NAME = os.environ.get("RIG_NAME", "IC-705")
+RIG_RESTART_URL = os.environ.get("RIG_RESTART_URL", "")  # statt kappanhang-Neustart (IC-7300-Brücke)
 RING_SECONDS = 150
 
 MODES = {
@@ -180,7 +184,7 @@ class AudioRing:
                 self.buf[0:n - first] = samples[first:]
             self.total += n
             # Zeit von Sample 0 schätzen; Minimum über 20 s = am wenigsten verspätet
-            est = arrival - LATENCY - self.total / RATE
+            est = arrival - LATENCY - EXTRA_DELAY - self.total / RATE
             win = self._t0_window
             win.append((arrival, est))
             while win and win[0][0] < arrival - 20:
@@ -618,6 +622,8 @@ class Engine:
     def reconnect_rig(self) -> dict:
         """kappanhang neu starten (WLAN-Verbindung zum IC-705) und warten, bis rigctld antwortet."""
         self.tx.halt("Neu verbinden")
+        if RIG_RESTART_URL:
+            return self._reconnect_bridge()
         try:
             r = subprocess.run(["systemctl", "--user", "restart", "kappanhang"],
                                capture_output=True, text=True, timeout=30)
@@ -635,6 +641,23 @@ class Engine:
                         "freq_hz": self.rig.freq_hz, "mode": self.rig.mode, "running": bool(self.cfg.get("running")),
                         "dial_hz": self.cfg.get("dial_hz"), "band": self.cfg.get("band")}
         raise ValueError("IC-705 antwortet nach dem Neustart noch nicht – WLAN am Gerät und Netz prüfen.")
+
+    def _reconnect_bridge(self) -> dict:
+        """IC-7300: die Mac-Brücke verbindet die USB-Schnittstelle neu."""
+        req = urllib.request.Request(RIG_RESTART_URL, data=b"{}", method="POST",
+                                     headers={"Content-Type": "application/json"})
+        t0 = time.time()
+        try:
+            with urllib.request.urlopen(req, timeout=20) as resp:
+                resp.read()
+        except OSError as exc:
+            raise ValueError(f"{RIG_NAME}-Brücke auf dem Mac nicht erreichbar oder Gerät antwortet nicht: {exc}") from exc
+        self.rig.poll()
+        if not self.rig.reachable:
+            raise ValueError(f"{RIG_NAME} antwortet nach dem Neuverbinden noch nicht.")
+        return {"reachable": True, "seconds": round(time.time() - t0, 1),
+                "freq_hz": self.rig.freq_hz, "mode": self.rig.mode, "running": bool(self.cfg.get("running")),
+                "dial_hz": self.cfg.get("dial_hz"), "band": self.cfg.get("band")}
 
     def stop(self) -> None:
         self.tx.halt("Empfang gestoppt")
@@ -671,7 +694,7 @@ class Engine:
                 time.sleep(0.1)
                 continue
             last_slot = slot_start
-            wake = slot_start + spec["decode_at"] + LATENCY + 0.15
+            wake = slot_start + spec["decode_at"] + LATENCY + EXTRA_DELAY + 0.15
             while gen == self._gen and time.time() < wake:
                 time.sleep(min(0.25, max(0.0, wake - time.time())))
             if gen != self._gen:
@@ -819,7 +842,7 @@ class Engine:
             count = len(self.decodes)
         cfg = dict(self.cfg)
         return {
-            "ok": True, "version": VERSION, **cfg,
+            "ok": True, "version": VERSION, "rig_name": RIG_NAME, **cfg,
             "server_time": time.time(),
             "period": MODES[cfg["mode"]]["period"] if cfg["mode"] in MODES else None,
             "busy": self.busy, "last_cycle": self.last_cycle, "decode_count": count, "seq": self.seq,

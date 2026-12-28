@@ -1,0 +1,6 @@
+[Unit]
+Description=OrbitHub: IC-7300-Brücke auf dem Mac per SSH starten
+
+[Service]
+Type=oneshot
+ExecStart=%h/orbithub/tools/ic7300/wake_mac.sh

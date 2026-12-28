@@ -112,7 +112,7 @@ OrbitHub &middot; {{ t('nav.ic705') }}
 
     <div class="icom-keys">
       <div class="icom-keygroup">
-        <div class="icom-keygroup-label">MODE</div>
+        <div class="icom-keygroup-label">Mode</div>
         <div class="icom-keygrid rig-mode-quick" id="rig-mode-quick" title="Betriebsart – wirkt sofort, auch während der Live-Beobachtung">
           <button type="button" class="icom-key rig-mode-btn" data-mode="FM">FM</button>
           <button type="button" class="icom-key rig-mode-btn" data-mode="USB">USB</button>
@@ -123,7 +123,7 @@ OrbitHub &middot; {{ t('nav.ic705') }}
         </div>
       </div>
       <div class="icom-keygroup">
-        <div class="icom-keygroup-label">DOPPLER</div>
+        <div class="icom-keygroup-label">Doppler</div>
         <div class="icom-keygrid icom-keygrid-2">
           <button type="button" id="rig-tracking-start" class="icom-key icom-key-go">▶ Doppler an</button>
           <button type="button" id="rig-tracking-stop" class="icom-key icom-key-stop" disabled>■ Doppler aus</button>
@@ -148,9 +148,15 @@ OrbitHub &middot; {{ t('nav.ic705') }}
         </div>
       </div>
       <div class="icom-keygroup">
-        <div class="icom-keygroup-label">SCOPE</div>
+        <div class="icom-keygroup-label">Scope</div>
         <div class="icom-keygrid icom-keygrid-1">
           <button type="button" id="ic705-wf-toggle" class="icom-key">▶ Scope an</button>
+        </div>
+      </div>
+      <div class="icom-keygroup">
+        <div class="icom-keygroup-label">Automatik</div>
+        <div class="icom-keygrid icom-keygrid-1">
+          <button type="button" id="ic705-auto" class="icom-key" title="Stellt nacheinander jeden hörbaren Satelliten ein. Bei mehreren gleichzeitig wählst du unter Live-Beobachtung um.">▶ Alle verfolgen</button>
         </div>
       </div>
       <div class="icom-keygroup">
@@ -167,67 +173,8 @@ OrbitHub &middot; {{ t('nav.ic705') }}
 
 <!-- ============ Bedienung ============ -->
 <section class="icom-panels">
-  <div class="icom-menu" id="ic705-vfo-card">
-    <div class="icom-menu-bar"><span>VFO · HANDBETRIEB</span><span class="icom-menu-note" id="vfo-readback"></span></div>
-    <div class="icom-menu-body">
-      <p class="icom-hint vfo-intro">Frei einstellen, ohne Satellit – z. B. ein Relais zwischen den Überflügen. Beendet Doppler und Live-Beobachtung.</p>
-      <form id="vfo-form" autocomplete="off">
-        <div class="icom-field">
-          <span class="icom-field-label">Relais</span>
-          <select id="vfo-relais" class="icom-input"><option value="">– aus der Liste wählen –</option></select>
-        </div>
-        <p class="icom-hint vfo-relais-info" id="vfo-relais-info" hidden></p>
-        <div class="icom-field">
-          <span class="icom-field-label">Scan</span>
-          <select id="vfo-scan-band" class="icom-input vfo-scan-band" aria-label="Band für den Scan">
-            <option value="all">alle Relais</option><option value="2m">nur 2 m</option><option value="70cm">nur 70 cm</option><option value="10m">nur 10 m</option>
-          </select>
-          <button type="button" class="icom-btn" id="vfo-scan-start" title="Relaisliste durchsuchen, bei Signal 10 s anhalten">⟳ Scan</button>
-        </div>
-        <div class="vfo-scan-status" id="vfo-scan-status" hidden>
-          <span class="vfo-scan-text" id="vfo-scan-text"></span>
-          <span class="vfo-scan-actions">
-            <button type="button" class="icom-btn icom-btn-small icom-btn-live" id="vfo-scan-hold" title="Auf diesem Relais bleiben (Ablage und Ton werden eingestellt)">📌 Bleiben</button>
-            <button type="button" class="icom-btn icom-btn-small" id="vfo-scan-skip" title="Sofort zum nächsten Relais">⏭ Weiter</button>
-            <button type="button" class="icom-btn icom-btn-small" id="vfo-scan-stop">■ Stop</button>
-          </span>
-        </div>
-        <div class="icom-field">
-          <span class="icom-field-label">RX MHz</span>
-          <input type="text" inputmode="decimal" id="vfo-freq" class="icom-input" placeholder="z. B. 439.075">
-        </div>
-        <div class="icom-field">
-          <span class="icom-field-label">Modus</span>
-          <select id="vfo-mode" class="icom-input">
-            <option value="FM" selected>FM</option><option value="USB">USB</option><option value="LSB">LSB</option>
-            <option value="CW">CW</option><option value="AM">AM</option><option value="DV">DV</option><option value="PKTFM">FM-D</option><option value="PKTUSB">USB-D</option>
-          </select>
-        </div>
-        <div class="icom-field">
-          <span class="icom-field-label">Ablage</span>
-          <span class="vfo-seg" id="vfo-shift" role="group" aria-label="Ablage">
-            <button type="button" data-shift="0" class="is-active">Simplex</button><button type="button" data-shift="-" title="Duplex minus (Senden unter der Empfangsfrequenz)">−</button><button type="button" data-shift="+" title="Duplex plus (Senden über der Empfangsfrequenz)">+</button>
-          </span>
-          <span class="vfo-offset-wrap"><input type="text" inputmode="decimal" id="vfo-offset" class="icom-input vfo-offset" value="600" aria-label="Ablage in kHz"><span class="vfo-unit">kHz</span></span>
-        </div>
-        <div class="icom-field">
-          <span class="icom-field-label">Ton</span>
-          <span class="vfo-seg" id="vfo-tone-mode" role="group" aria-label="Tonbetrieb">
-            <button type="button" data-tone="off" class="is-active">Aus</button><button type="button" data-tone="tone" title="CTCSS-Ton beim Senden">TONE</button><button type="button" data-tone="tsql" title="Senden mit Ton, Empfang nur bei passendem Ton">TSQL</button>
-          </span>
-          <select id="vfo-tone" class="icom-input vfo-tone"><option value="67.0">67,0 Hz</option><option value="69.3">69,3 Hz</option><option value="71.9">71,9 Hz</option><option value="74.4">74,4 Hz</option><option value="77.0">77,0 Hz</option><option value="79.7">79,7 Hz</option><option value="82.5">82,5 Hz</option><option value="85.4">85,4 Hz</option><option value="88.5" selected>88,5 Hz</option><option value="91.5">91,5 Hz</option><option value="94.8">94,8 Hz</option><option value="97.4">97,4 Hz</option><option value="100.0">100,0 Hz</option><option value="103.5">103,5 Hz</option><option value="107.2">107,2 Hz</option><option value="110.9">110,9 Hz</option><option value="114.8">114,8 Hz</option><option value="118.8">118,8 Hz</option><option value="123.0">123,0 Hz</option><option value="127.3">127,3 Hz</option><option value="131.8">131,8 Hz</option><option value="136.5">136,5 Hz</option><option value="141.3">141,3 Hz</option><option value="146.2">146,2 Hz</option><option value="151.4">151,4 Hz</option><option value="156.7">156,7 Hz</option><option value="159.8">159,8 Hz</option><option value="162.2">162,2 Hz</option><option value="165.5">165,5 Hz</option><option value="167.9">167,9 Hz</option><option value="171.3">171,3 Hz</option><option value="173.8">173,8 Hz</option><option value="177.3">177,3 Hz</option><option value="179.9">179,9 Hz</option><option value="183.5">183,5 Hz</option><option value="186.2">186,2 Hz</option><option value="189.9">189,9 Hz</option><option value="192.8">192,8 Hz</option><option value="196.6">196,6 Hz</option><option value="199.5">199,5 Hz</option><option value="203.5">203,5 Hz</option><option value="206.5">206,5 Hz</option><option value="210.7">210,7 Hz</option><option value="218.1">218,1 Hz</option><option value="225.7">225,7 Hz</option><option value="229.1">229,1 Hz</option><option value="233.6">233,6 Hz</option><option value="241.8">241,8 Hz</option><option value="250.3">250,3 Hz</option><option value="254.1">254,1 Hz</option></select>
-        </div>
-        <p class="icom-hint" id="vfo-tx-hint"></p>
-        <div class="icom-field">
-          <button type="submit" class="icom-btn icom-btn-live" id="vfo-apply">▶ Einstellen</button>
-          <button type="button" class="icom-btn" id="vfo-read" title="Aktuelle Einstellungen vom IC-705 übernehmen">⟲ Vom Gerät</button>
-        </div>
-      </form>
-      <p class="rig-control-error" id="vfo-error" hidden></p>
-    </div>
-  </div>
   <div class="icom-menu" id="ic705-satellite-card">
-    <div class="icom-menu-bar"><span>SATELLIT · TRANSPONDER</span><span class="icom-menu-note" id="rig-reachable-note"></span></div>
+    <div class="icom-menu-bar"><span>Satellit und Transponder</span><span class="icom-menu-note" id="rig-reachable-note"></span></div>
     <div class="icom-menu-body">
       <h3 id="rig-sat-title">{{ (selected_satellite.name | display_name) if selected_satellite else 'Kein Satellit gewählt' }}</h3>
       <div class="icom-field">
@@ -286,7 +233,7 @@ OrbitHub &middot; {{ t('nav.ic705') }}
   </div>
 
   <section class="icom-menu" id="ic705-live-panel">
-    <div class="icom-menu-bar"><span>LIVE-BEOBACHTUNG · AMSAT LIVE</span></div>
+    <div class="icom-menu-bar"><span>Live-Beobachtung</span></div>
     <div class="icom-menu-body">
       <div class="ic705-live-head">
         <h3 id="ic705-live-title">Automatisch mithören</h3>
@@ -321,7 +268,7 @@ OrbitHub &middot; {{ t('nav.ic705') }}
 <section class="icom-overview">
   <div class="icom-col">
   <div class="icom-menu">
-    <div class="icom-menu-bar"><span>AMSAT LIVE · LETZTE 60 MIN</span><a href="https://status.amsat.org/" target="_blank" rel="noopener">status.amsat.org ↗</a></div>
+    <div class="icom-menu-bar"><span>AMSAT Live, 60 min</span><a href="https://status.amsat.org/" target="_blank" rel="noopener">status.amsat.org ↗</a></div>
     <div class="icom-menu-body">
       <div class="icom-legend">
         <span><i class="icom-slot s-heard"></i>aktiv</span><span><i class="icom-slot s-tlm"></i>nur Bake</span>
@@ -335,7 +282,7 @@ OrbitHub &middot; {{ t('nav.ic705') }}
 
   <!-- ============ SSTV-Decoder ============ -->
   <div class="icom-menu" id="ic705-sstv">
-    <div class="icom-menu-bar"><span>SSTV · DECODER</span><span class="icom-menu-note" id="sstv-state">aus</span></div>
+    <div class="icom-menu-bar"><span>SSTV-Decoder</span><span class="icom-menu-note" id="sstv-state">aus</span></div>
     <div class="icom-menu-body">
       <div class="sstv-screen" id="sstv-screen">
         <canvas id="sstv-canvas" width="320" height="256"></canvas>
@@ -367,7 +314,7 @@ OrbitHub &middot; {{ t('nav.ic705') }}
   </div>
 
   <div class="icom-menu">
-    <div class="icom-menu-bar"><span>KOMMENDE 120 MIN</span><span class="icom-menu-note" id="ic705-upcoming-meta"></span></div>
+    <div class="icom-menu-bar"><span>Kommende 120 min</span><span class="icom-menu-note" id="ic705-upcoming-meta"></span></div>
     <div class="icom-menu-body">
       <div class="icom-list" id="ic705-upcoming-list"><p class="icom-empty">Lade …</p></div>
       <p class="icom-hint">📻 stellt den IC-705 ein (Doppler läuft), ✎ füllt den AMSAT-Bericht vor.</p>
@@ -375,7 +322,7 @@ OrbitHub &middot; {{ t('nav.ic705') }}
   </div>
 
   <div class="icom-menu">
-    <div class="icom-menu-bar"><span>POLARPLOT · HÖRBARKEIT</span>{% if selected_satellite %}<a href="/passes?satellite={{ selected_satellite.norad_id }}">Karte ↗</a>{% endif %}</div>
+    <div class="icom-menu-bar"><span>Polarplot und Hörbarkeit</span>{% if selected_satellite %}<a href="/passes?satellite={{ selected_satellite.norad_id }}">Karte ↗</a>{% endif %}</div>
     <div class="icom-menu-body">
       <h3 id="ic705-plot-title">–</h3>
       <div class="ic705-live-sky" id="ic705-live-sky" hidden></div>
@@ -464,356 +411,14 @@ OrbitHub &middot; {{ t('nav.ic705') }}
   </form>
 </dialog>
 
-<style>
-/* ===== IC-705-Seite im Stil des Funkgeraets ===== */
-.icom {
-  --icom-case-hi: #272C32;
-  --icom-case: #1E2329;
-  --icom-case-lo: #121619;
-  --icom-screen: #0C0E11;
-  --icom-line: #22282F;
-  --icom-text: #F7F7F6;
-  --icom-dim: #8E969D;
-  --icom-cyan: #73D68A;
-  --icom-amber: #FABF0D;
-  --icom-red: #FF4747;
-  --icom-green: #6AD483;
-  --icom-mono: "SF Mono", "SFMono-Regular", Menlo, Consolas, "DejaVu Sans Mono", monospace;
-}
-.icom [hidden], .icom-dialog [hidden] { display: none !important; }
-
-/* --- Gehaeuse --- */
-.icom-radio {
-  background: linear-gradient(180deg, var(--icom-case-hi) 0%, var(--icom-case) 18%, var(--icom-case-lo) 100%);
-  border-radius: 3px;
-  padding: 14px 18px 18px;
-  box-shadow: 0 1px 0 rgba(255, 255, 255,0.12) inset, 0 -2px 0 rgba(11, 13, 15,0.5) inset, 0 18px 40px rgba(11, 13, 15,0.45);
-  border: 1px solid #0D1013;
-  margin-bottom: 1.2rem;
-}
-.icom-radio-top { display: flex; align-items: baseline; gap: 0.9em; padding: 2px 6px 12px; flex-wrap: wrap; }
-.icom-logo { font-weight: 900; font-size: 1.35rem; letter-spacing: 0.08em; color: #F9FAF9; font-style: italic; }
-.icom-model { font-weight: 700; font-size: 1.05rem; letter-spacing: 0.06em; color: #E9EBE8; }
-.icom-tag { font-size: 0.66rem; letter-spacing: 0.14em; color: var(--icom-dim); }
-.icom-pwr { margin-left: auto; display: flex; align-items: center; gap: 0.45em; font-size: 0.66rem; letter-spacing: 0.14em; color: var(--icom-dim); }
-.icom .ic705-dot { width: 9px; height: 9px; border-radius: 50%; background: #2A2E33; display: inline-block; }
-.icom .ic705-dot.is-ok { background: var(--icom-green); box-shadow: 0 0 6px var(--icom-green); }
-.icom .ic705-dot.is-bad { background: var(--icom-red); box-shadow: 0 0 6px var(--icom-red); }
-
-.icom-radio-face { display: grid; grid-template-columns: minmax(0, 1fr) 230px; gap: 16px; align-items: stretch; }
-@media (max-width: 980px) { .icom-radio-face { grid-template-columns: 1fr; } }
-
-/* --- Display (Touchscreen) --- */
-.icom-screen {
-  background: radial-gradient(ellipse at 50% -20%, #14171C 0%, var(--icom-screen) 60%);
-  border-radius: 3px;
-  border: 3px solid #0D0F12;
-  box-shadow: 0 0 0 1px #2D3136, inset 0 0 30px rgba(11, 13, 15,0.8);
-  padding: 8px 12px 10px;
-  color: var(--icom-text);
-  min-width: 0;
-}
-.icom-statusbar { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; padding-bottom: 6px; border-bottom: 1px solid var(--icom-line); }
-.icom-statusbar-spacer { flex: 1; }
-.icom-chip {
-  font-family: var(--icom-mono); font-size: 0.72rem; font-weight: 700; letter-spacing: 0.06em;
-  padding: 1px 7px; border-radius: 3px; border: 1px solid #474F57; background: #13171B; color: #F1F3F0;
-}
-.icom-chip-mode { background: #F3F4F2; color: #0C0E11; border-color: #F3F4F2; min-width: 3.2em; text-align: center; }
-.icom-chip.is-live { background: rgba(115, 214, 138,0.18); border-color: var(--icom-cyan); color: var(--icom-cyan); }
-.icom-chip.is-track { background: rgba(250, 191, 13,0.16); border-color: var(--icom-amber); color: var(--icom-amber); }
-.icom-clock { font-family: var(--icom-mono); font-size: 0.78rem; color: var(--icom-dim); font-variant-numeric: tabular-nums; }
-
-.icom-main-freq { display: flex; align-items: baseline; justify-content: flex-end; gap: 0.35em; padding: 10px 4px 0; }
-.icom-main-row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 10px 24px; padding-top: 8px; }
-.icom-freqblock { margin-left: auto; }
-.icom-satblock { min-width: 0; flex: 1 1 300px; padding: 2px 4px; }
-.icom-sat-name { font-size: clamp(1.6rem, 3.4vw, 2.3rem); font-weight: 800; line-height: 1.05; color: var(--icom-amber); letter-spacing: 0.01em; }
-.icom-sat-name small { display: inline-block; margin-left: 0.5em; font-size: 0.5em; font-weight: 600; color: var(--icom-dim); vertical-align: middle; }
-.icom-sat-when { margin-top: 6px; font-size: 0.95rem; color: #E2E5E2; }
-.icom-sat-when b { font-family: var(--icom-mono); font-size: 1.15rem; color: #FFFFFF; }
-.icom-sat-countdown { font-family: var(--icom-mono); font-variant-numeric: tabular-nums; font-weight: 700; font-size: clamp(1.5rem, 3vw, 2rem); color: var(--icom-amber); margin-top: 2px; }
-.icom-sat-info { font-size: 0.8rem; color: var(--icom-dim); margin-top: 3px; }
-.icom-satblock.is-live .icom-sat-name, .icom-satblock.is-live .icom-sat-countdown { color: var(--icom-green); text-shadow: 0 0 10px rgba(106, 212, 131,0.35); }
-.icom-satblock.is-soon .icom-sat-countdown { animation: icom-blink 1s ease-in-out infinite; }
-.icom-satblock.is-nodoppler .icom-sat-when { color: #FF5F5F; font-weight: 700; }
-.icom-key.is-attention { animation: icom-attn 1s ease-in-out infinite; color: #FFFFFF; }
-@keyframes icom-attn { 50% { box-shadow: 0 0 0 2px var(--icom-green), 0 0 14px var(--icom-green); } }
-.icom-satblock.is-idle .icom-sat-name { color: #454D55; }
-.icom-satblock.is-relais .icom-sat-name { color: var(--icom-cyan); }
-.icom-satblock.is-relais .icom-sat-countdown { color: var(--icom-cyan); font-size: clamp(1.1rem, 2.2vw, 1.5rem); }
-.icom-satblock.is-past .icom-sat-name { color: #A4ABB1; }
-.icom-keygrid-4 { grid-template-columns: repeat(4, 1fr); }
-.icom-sql-slider { width: 100%; accent-color: var(--icom-amber); margin: 2px 0 6px; }
-.icom-sql-hint { font-size: 0.68rem; color: var(--icom-dim); margin-top: 4px; line-height: 1.3; }
-#icom-sql-val { color: var(--icom-amber); font-family: var(--icom-mono); letter-spacing: 0; }
-.icom-chip-sql.is-open { background: rgba(106, 212, 131,0.18); border-color: var(--icom-green); color: var(--icom-green); }
-.icom-chip-sql.is-closed { color: var(--icom-dim); }
-.icom-meter { display: flex; align-items: center; gap: 8px; padding: 6px 4px 8px; }
-.icom-meter-label { font-family: var(--icom-mono); font-weight: 700; color: var(--icom-cyan); }
-.icom-meter-track { position: relative; flex: 1; height: 26px; }
-.icom-meter-fill { position: absolute; left: 0; top: 2px; height: 9px; width: 0; border-radius: 1px;
-  background: linear-gradient(90deg, #F3F4F2 0%, #F3F4F2 49.8%, #FF4747 49.8%, #FF4747 100%); background-size: var(--icom-meter-w, 100%) 100%; transition: width 0.25s ease-out; }
-.icom-meter-scale { position: absolute; left: 0; right: 0; top: 13px; height: 13px; border-top: 1px solid #292E32; font-family: var(--icom-mono); font-size: 0.6rem; color: var(--icom-dim); }
-.icom-meter-scale span { position: absolute; top: 1px; transform: translateX(-50%); }
-.icom-meter-scale span.is-plus { color: #FF5F5F; }
-.icom-meter-val { min-width: 4.8em; text-align: right; font-family: var(--icom-mono); font-size: 0.85rem; color: #FFFFFF; }
-.icom-row.is-selected { box-shadow: inset 3px 0 0 var(--icom-cyan); background: rgba(115, 214, 138,0.06); }
-.icom-alias { font-size: 0.74rem; color: var(--icom-dim); font-weight: 500; margin-left: 4px; }
-.icom .ic705-radio-freq {
-  font-family: var(--icom-mono); font-weight: 700; font-variant-numeric: tabular-nums;
-  font-size: clamp(2.2rem, 5.6vw, 3.6rem); letter-spacing: 0.02em; line-height: 1;
-  color: #FFFFFF; text-shadow: 0 0 10px rgba(137, 197, 255,0.25);
-}
-.icom .ic705-radio-unit { font-size: 0.9rem; color: var(--icom-dim); }
-.icom .ic705-radio-lcd.is-offline .ic705-radio-freq { color: #292E32; text-shadow: none; }
-.icom .ic705-radio-meta { text-align: right; font-size: 0.72rem; color: var(--icom-dim); padding: 2px 4px 8px; }
-
-/* Sub-Anzeige: Doppler */
-.icom .rig-freq-display { border-top: 1px solid var(--icom-line); border-bottom: 1px solid var(--icom-line); padding: 7px 2px 8px; }
-.icom-sub-head { display: flex; align-items: center; gap: 0.5em; font-size: 0.8rem; color: var(--icom-dim); min-height: 1.3em; }
-.icom .rig-freq-display.is-live .icom-sub-head { color: var(--icom-text); }
-.icom .rig-freq-live-dot { width: 8px; height: 8px; border-radius: 50%; background: #262B31; flex-shrink: 0; }
-.icom .rig-freq-display.is-live .rig-freq-live-dot { background: var(--icom-amber); box-shadow: 0 0 6px var(--icom-amber); animation: icom-blink 1.4s ease-in-out infinite; }
-@keyframes icom-blink { 50% { opacity: 0.3; } }
-.icom-sub-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 4px 14px; margin-top: 5px; }
-.icom-sub-cell { display: flex; flex-direction: column; min-width: 0; }
-.icom-sub-label { font-size: 0.62rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--icom-cyan); opacity: 0.85; }
-.icom-sub-value { font-family: var(--icom-mono); font-variant-numeric: tabular-nums; font-size: 1.35rem; font-weight: 700; color: #454D55; white-space: nowrap; }
-.icom .rig-freq-display.is-live .icom-sub-rx .icom-sub-value { color: #FFFFFF; }
-.icom .rig-freq-display.is-live .icom-sub-tx .icom-sub-value { color: var(--icom-red); }
-.icom .rig-freq-display.is-live .rig-countdown-digits, .icom .rig-countdown-digits { color: var(--icom-amber); }
-.icom .rig-freq-digits.rig-freq-flash { animation: icom-flash 0.3s ease-out; }
-@keyframes icom-flash { 0% { filter: brightness(1.8); } 100% { filter: brightness(1); } }
-
-/* Scope / Wasserfall */
-.icom-scope { margin-top: 8px; }
-.icom-scope-bar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; font-size: 0.68rem; letter-spacing: 0.1em; color: var(--icom-dim); padding-bottom: 4px; }
-.icom-scope-title { color: var(--icom-cyan); font-weight: 700; }
-.icom-scope-ctl { display: flex; align-items: center; gap: 6px; }
-.icom-scope-ctl select { background: #101316; color: var(--icom-text); border: 1px solid #2A2E33; border-radius: 3px; font: inherit; font-size: 0.72rem; letter-spacing: 0; padding: 1px 4px; }
-.icom-scope-ctl input[type="range"] { width: 110px; accent-color: var(--icom-cyan); }
-.icom-scope-help { margin-left: auto; width: 1.5em; height: 1.5em; border-radius: 50%; border: 1px solid #333940; display: inline-flex; align-items: center; justify-content: center; cursor: help; }
-.icom .ic705-wf-scale { position: relative; height: 1.3em; border: 1px solid #232930; border-bottom: none; background: #0E1013; font-size: 0.66rem; font-variant-numeric: tabular-nums; overflow: hidden; color: var(--icom-dim); }
-.icom .ic705-wf-scale span { position: absolute; top: 0.15em; transform: translateX(-50%); white-space: nowrap; }
-.icom .ic705-wf-canvas { display: block; width: 100%; height: 150px; background: #0C0F11; border: 1px solid #232930; border-top: none; image-rendering: pixelated; }
-.icom-screen-msg { margin: 6px 0 0; font-size: 0.8rem; }
-.icom .rig-control-error { color: #FF5F5F; }
-
-/* --- Tasten --- */
-.icom-keys { display: flex; flex-direction: column; gap: 10px; }
-.icom-keygroup-label { font-size: 0.62rem; letter-spacing: 0.16em; color: var(--icom-dim); margin: 0 0 4px 2px; }
-.icom-keygrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
-.icom-keygrid-2 { grid-template-columns: repeat(2, 1fr); }
-.icom-keygrid-1 { grid-template-columns: 1fr; }
-.icom-key {
-  position: relative; padding: 9px 4px 7px; border-radius: 3px; cursor: pointer;
-  font: inherit; font-size: 0.74rem; font-weight: 700; letter-spacing: 0.05em; color: #F3F4F2;
-  background: linear-gradient(180deg, #31363C 0%, #252A31 55%, #20252C 100%);
-  border: 1px solid #0D1013;
-  box-shadow: 0 1px 0 rgba(255, 255, 255,0.18) inset, 0 2px 0 #0D1012, 0 3px 6px rgba(11, 13, 15,0.35);
-}
-.icom-key::before { content: ""; position: absolute; left: 30%; right: 30%; top: 3px; height: 2px; border-radius: 2px; background: #171B20; }
-.icom-key:hover:not(:disabled) { background: linear-gradient(180deg, #39414A 0%, #282C32 55%, #22282F 100%); }
-.icom-key:active:not(:disabled) { transform: translateY(1px); box-shadow: 0 1px 0 rgba(255, 255, 255,0.1) inset, 0 1px 0 #0D1012; }
-.icom-key:disabled { opacity: 0.45; cursor: default; }
-.icom-key.is-active { color: #FFFFFF; }
-.icom-key.is-active::before { background: var(--icom-amber); box-shadow: 0 0 6px var(--icom-amber); }
-.icom-key-go { color: #97E1A8; }
-.icom-key-go:disabled::before { background: var(--icom-green); box-shadow: 0 0 6px var(--icom-green); }
-.icom-key-stop { color: #FF7373; }
-.icom #ic705-wf-toggle.is-on::before { background: var(--icom-cyan); box-shadow: 0 0 6px var(--icom-cyan); }
-.icom-key-amsat { color: #FFA049; }
-
-/* --- Menue-Karten (wie die Menues im IC-705-Display) --- */
-.icom .vfo-seg { display: inline-flex; border: 1px solid #292E32; border-radius: 3px; overflow: hidden; }
-.icom .vfo-seg button { background: #0E1114; color: var(--icom-dim); border: 0; border-right: 1px solid #292E32; padding: 5px 8px; min-width: 2.2em; font: inherit; font-size: 0.82rem; cursor: pointer; }
-.icom .vfo-seg button:last-child { border-right: 0; }
-.icom .vfo-seg button.is-active { background: #1E232A; color: var(--icom-amber); font-weight: 700; }
-.icom .vfo-offset-wrap { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
-.icom .vfo-offset { flex: 0 0 4.6em; min-width: 0; width: 4.6em; }
-.icom .vfo-tone { flex: 0 0 auto; min-width: 0; }
-.icom .vfo-relais-info { margin: 0 0 6px; }
-.icom .vfo-scan-band { flex: 1 1 auto; min-width: 7em; }
-.icom .vfo-scan-status { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; justify-content: space-between; margin: 2px 0 8px; padding: 6px 8px; border: 1px solid #30363B; border-radius: 3px; background: #101417; font-size: 0.85rem; font-variant-numeric: tabular-nums; }
-.icom .vfo-scan-status.is-paused { border-color: var(--icom-amber); background: rgba(250, 191, 13,0.08); }
-.icom .vfo-scan-status.is-paused .vfo-scan-text b { color: var(--icom-amber); }
-.icom .vfo-scan-actions { display: inline-flex; gap: 6px; }
-.icom .vfo-relais-info b { color: var(--icom-amber); }
-.icom .vfo-unit { font-size: 0.8rem; color: var(--icom-dim); }
-.icom .vfo-offset:disabled, .icom .vfo-tone:disabled { opacity: 0.4; }
-.icom-panels { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.2rem; margin-bottom: 1.2rem; align-items: stretch; }
-.icom-overview { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.2rem; align-items: stretch; }
-.icom-panels > .icom-menu { display: flex; flex-direction: column; }
-.icom-panels > .icom-menu > .icom-menu-body { flex: 1 1 auto; }
-.icom-col > .icom-menu:last-child { flex: 1 1 auto; }
-@media (max-width: 1250px) { .icom-panels, .icom-overview { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-.icom-col { display: flex; flex-direction: column; gap: 1.2rem; min-width: 0; }
-.sstv-screen { position: relative; background: #0C0E10; border: 1px solid #1B2027; border-radius: 3px; overflow: hidden; aspect-ratio: 320 / 256; box-shadow: 0 0 0 1px #0B0D0F inset, 0 0 18px rgba(115, 214, 138,0.06) inset; }
-.sstv-screen canvas { display: block; width: 100%; height: 100%; }
-.sstv-overlay { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; text-align: center; padding: 1.2em; font-size: 0.82rem; color: var(--icom-dim); background: radial-gradient(ellipse at center, rgba(14, 16, 19,0.6), rgba(12, 14, 16,0.92)); }
-.sstv-meta { display: flex; gap: 0.8em; align-items: baseline; margin: 8px 0 4px; font-family: var(--icom-mono); font-size: 0.8rem; color: var(--icom-dim); flex-wrap: wrap; }
-.sstv-mode { color: var(--icom-amber); font-weight: 700; font-size: 0.95rem; }
-.sstv-tone { margin-left: auto; color: var(--icom-cyan); }
-.sstv-bar { height: 4px; background: #13171B; border-radius: 2px; overflow: hidden; }
-.sstv-bar div { height: 100%; width: 0; background: var(--icom-green); box-shadow: 0 0 6px var(--icom-green); transition: width 0.3s; }
-.sstv-tonebar { position: relative; height: 8px; margin: 7px 0 10px; border-radius: 3px; background: linear-gradient(90deg, #1E242A 0%, #1E242A 20.8%, #0E1013 20.8%, #0E1013 33.3%, #0B0D0F 33.3%, #FFFFFF 100%); opacity: 0.85; }
-.sstv-tonebar i { position: absolute; top: -2px; bottom: -2px; width: 1px; background: #4A525B; }
-.sstv-tonebar b { position: absolute; top: -3px; width: 3px; height: 14px; margin-left: -1px; background: var(--icom-cyan); box-shadow: 0 0 5px var(--icom-cyan); display: none; }
-.sstv-keys { margin-bottom: 6px; }
-.icom #sstv-toggle.is-on::before { background: var(--icom-green); box-shadow: 0 0 6px var(--icom-green); }
-.sstv-check { display: flex; gap: 0.5em; align-items: center; font-size: 0.82rem; color: var(--icom-text); margin: 6px 0; cursor: pointer; }
-.sstv-file { display: inline-block; margin: 2px 0 4px; }
-.sstv-gallery { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 8px 0 4px; }
-.sstv-gallery:empty { display: none; }
-.sstv-thumb { position: relative; display: block; border: 1px solid #242A30; border-radius: 3px; overflow: hidden; background: #0B0D0F; cursor: pointer; padding: 0; }
-.sstv-thumb img { display: block; width: 100%; aspect-ratio: 320 / 256; object-fit: cover; }
-.sstv-thumb span { position: absolute; left: 0; right: 0; bottom: 0; font-size: 0.6rem; padding: 1px 3px; background: rgba(11, 13, 15,0.65); color: #F0F1EE; font-family: var(--icom-mono); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.sstv-thumb:hover { border-color: var(--icom-cyan); }
-@media (max-width: 820px) { .icom-panels, .icom-overview { grid-template-columns: 1fr; } }
-.icom-menu, .icom-dialog { background: #0C0F11; border: 1px solid #242A30; border-radius: 3px; overflow: hidden; color: var(--icom-text); box-shadow: 0 8px 22px rgba(11, 13, 15,0.3); }
-.icom-menu-bar {
-  display: flex; justify-content: space-between; align-items: center; gap: 1em;
-  padding: 6px 12px; background: linear-gradient(180deg, #242A30, #1B2026); border-bottom: 1px solid #292D32;
-  font-size: 0.7rem; font-weight: 700; letter-spacing: 0.14em; color: #F0F1EE;
-}
-.icom-menu-bar a { color: var(--icom-cyan); text-decoration: none; letter-spacing: 0.04em; font-weight: 600; }
-.icom-menu-note { font-weight: 500; letter-spacing: 0.02em; color: var(--icom-dim); }
-.icom-menu-body { padding: 12px 14px 14px; }
-.icom-menu-body h3 { margin: 0 0 10px; font-size: 1.15rem; }
-.icom-field { display: flex; align-items: center; gap: 8px; margin: 6px 0; flex-wrap: wrap; }
-.icom-field-label { min-width: 6.6em; font-size: 0.7rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--icom-dim); }
-.icom-field-label-short { min-width: 0; }
-.icom-input { flex: 1; min-width: 8em; padding: 6px 8px; border-radius: 3px; border: 1px solid #292E32; background: #0E1114; color: var(--icom-text); font: inherit; font-size: 0.92rem; }
-.icom-input:focus { outline: none; border-color: var(--icom-cyan); box-shadow: 0 0 0 1px var(--icom-cyan); }
-.icom-input:disabled { opacity: 0.5; }
-.icom-input-time { flex: 0 0 5.5em; min-width: 0; font-family: var(--icom-mono); }
-select.icom-input option { color: #0B0D0F; }
-.icom-btn { padding: 6px 12px; border-radius: 3px; border: 1px solid #343A41; background: linear-gradient(180deg, #262B31, #1D2228); color: #F3F4F2; font: inherit; font-size: 0.86rem; font-weight: 600; cursor: pointer; }
-.icom-btn:hover:not(:disabled) { border-color: var(--icom-cyan); }
-.icom-btn:disabled { opacity: 0.45; cursor: default; }
-.icom-btn-small { padding: 4px 8px; font-size: 0.78rem; }
-.icom-btn-live { color: var(--icom-cyan); }
-.icom-btn-stop { color: #FF5F5F; }
-.icom-btn-go { color: #0D1012; background: linear-gradient(180deg, #FBC830, #FABF0D); border-color: #FABF0D; }
-.icom-hint { font-size: 0.8rem; color: var(--icom-dim); margin: 8px 0 0; }
-.icom .rig-mode-note { color: var(--icom-amber); }
-.icom .ic705-audio-health.is-ok { color: var(--icom-green); }
-.icom .ic705-audio-health.is-bad { color: var(--icom-amber); }
-.icom .rig-manual-freq { display: flex; flex-direction: column; }
-
-/* AMSAT-Schnellwahl im Transponder-Menue */
-.icom .rig-amsat-modes { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 8px 0 0; }
-.icom .rig-amsat-label { font-size: 0.7rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--icom-dim); min-width: 6.6em; }
-.icom .rig-amsat-btn { padding: 4px 9px; border-radius: 3px; border: 1px solid #30363B; background: #101417; color: inherit; font: inherit; font-size: 0.82rem; cursor: pointer; font-variant-numeric: tabular-nums; }
-.icom .rig-amsat-btn b { color: var(--icom-cyan); }
-.icom .rig-amsat-btn.is-active { border-color: var(--icom-amber); box-shadow: 0 0 0 1px rgba(250, 191, 13,0.4); }
-.icom .rig-amsat-btn.is-active b { color: var(--icom-amber); }
-.icom .rig-amsat-btn.is-silent { opacity: 0.55; }
-
-/* Live-Beobachtung */
-#ic705-live-panel.is-live { border-color: var(--icom-cyan); box-shadow: 0 0 0 1px rgba(115, 214, 138,0.3), 0 0 22px rgba(115, 214, 138,0.12); }
-#ic705-live-panel.is-live .icom-menu-bar { background: linear-gradient(180deg, #252B31, #1E2329); }
-.ic705-live-head { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; justify-content: space-between; }
-.ic705-live-head h3 { margin: 0; }
-.ic705-live-actions { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
-.ic705-live-actions .icom-input { flex: 0 0 auto; min-width: 0; }
-.ic705-bell-toggle { display: flex; gap: 0.3em; align-items: center; cursor: pointer; }
-.ic705-live-now { display: flex; flex-wrap: wrap; gap: 0.4em 1.2em; align-items: baseline; padding: 0.7em 0.9em; border-radius: 3px; background: rgba(115, 214, 138,0.07); border: 1px solid rgba(115, 214, 138,0.35); margin: 0.6em 0; }
-.ic705-live-now.is-idle { background: rgba(255, 255, 255,0.03); border-color: #242A30; }
-.ic705-live-sat { font-size: 1.25em; font-weight: 800; }
-.ic705-live-dot { display: inline-block; width: 0.6em; height: 0.6em; border-radius: 50%; background: var(--icom-cyan); margin-right: 0.4em; animation: icom-blink 1.4s infinite; }
-.ic705-live-mode { font-family: var(--icom-mono); font-size: 0.85em; padding: 0 0.45em; border-radius: 3px; background: #F3F4F2; color: #0C0E11; }
-.ic705-live-figs { font-variant-numeric: tabular-nums; }
-.ic705-tick { font-variant-numeric: tabular-nums; white-space: nowrap; }
-.ic705-variants { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 0.4em; }
-.ic705-variants-label { font-size: 0.8em; color: var(--icom-dim); }
-.ic705-variant-btn { padding: 4px 9px; border-radius: 3px; border: 1px solid #30363B; background: #101417; color: inherit; font: inherit; font-size: 0.85em; cursor: pointer; font-variant-numeric: tabular-nums; }
-.ic705-variant-btn b { color: var(--icom-cyan); }
-.ic705-variant-btn.is-active { border-color: var(--icom-amber); }
-.ic705-variant-btn.is-active b { color: var(--icom-amber); }
-.ic705-live-list { display: flex; flex-wrap: wrap; gap: 0.4em; margin: 0.3em 0 0.4em; }
-.ic705-live-chip { padding: 0.15em 0.6em; border-radius: 3px; border: 1px solid #292E32; font-size: 0.82em; font-variant-numeric: tabular-nums; }
-.ic705-live-chip.is-current { border-color: var(--icom-cyan); color: var(--icom-cyan); }
-.icom .ic705-live-chip { background: #101417; color: inherit; font-family: inherit; cursor: pointer; }
-.icom .ic705-live-chip:hover:not(:disabled) { border-color: var(--icom-amber); }
-.icom .ic705-live-chip.is-pinned { border-color: var(--icom-amber); color: var(--icom-amber); }
-.icom .ic705-live-chip.is-auto { border-style: dashed; }
-.ic705-live-list-label { font-size: 0.8em; color: var(--icom-dim); align-self: center; }
-
-/* Ueberblick-Listen */
-.icom-legend { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 0.72rem; color: var(--icom-dim); margin-bottom: 8px; align-items: center; }
-.icom-legend span { display: inline-flex; align-items: center; gap: 4px; }
-.icom-legend-note { margin-left: auto; }
-.icom-list { display: flex; flex-direction: column; max-height: 420px; overflow-y: auto; }
-.icom-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 7px 4px; border-bottom: 1px solid #191D23; }
-.icom-row:last-child { border-bottom: none; }
-.icom-row.is-now { background: rgba(250, 191, 13,0.07); box-shadow: inset 3px 0 0 var(--icom-amber); }
-.icom-row.is-dim { opacity: 0.55; }
-.icom-row-main { min-width: 0; }
-.icom-row-main small { display: block; color: var(--icom-dim); font-size: 0.76rem; margin-top: 1px; }
-.icom-row-time { display: flex; flex-direction: column; align-items: flex-start; min-width: 4.6em; font-family: var(--icom-mono); font-variant-numeric: tabular-nums; }
-.icom-row-time small { font-size: 0.72rem; color: var(--icom-dim); }
-.icom-now { color: var(--icom-amber); font-family: inherit; }
-.icom-row-freq { font-family: var(--icom-mono); font-size: 0.8rem; color: var(--icom-dim); }
-.icom-tagmode { display: inline-block; font-family: var(--icom-mono); font-size: 0.72rem; padding: 0 5px; border-radius: 3px; border: 1px solid #32373E; color: #EDEEEB; margin: 1px 0; }
-.icom-tagmode.is-silent { border-style: dashed; opacity: 0.6; }
-.icom-tagmode.is-nofreq { opacity: 0.6; }
-.icom-modes { display: block; margin-top: 2px; }
-.icom-el { font-size: 0.76rem; margin-left: 4px; }
-.icom-el.q-weak { color: #FABE0B; } .icom-el.q-ok { color: #75D78C; } .icom-el.q-good { color: var(--icom-green); }
-.icom-row-actions { display: flex; gap: 4px; }
-.icom-mini { width: 2.1em; height: 2.1em; border-radius: 3px; border: 1px solid #292E32; background: linear-gradient(180deg, #22282F, #181D22); color: inherit; cursor: pointer; font-size: 0.9rem; }
-.icom-mini:hover { border-color: var(--icom-cyan); }
-.icom-mini-report { color: #FFA049; }
-.icom-slots { display: flex; gap: 2px; }
-.icom-slot { display: inline-block; width: 12px; height: 16px; border-radius: 2px; background: #14181C; border: 1px solid #20252C; }
-.icom-legend .icom-slot { width: 10px; height: 10px; }
-.icom-slot.s-heard { background: #61B1FF; border-color: #61B1FF; }
-.icom-slot.s-tlm { background: #F5B905; border-color: #F5B905; }
-.icom-slot.s-not_heard { background: #FF2F2F; border-color: #FF2F2F; }
-.icom-slot.s-conflict { background: #FF8412; border-color: #FF8412; }
-.icom-empty { color: var(--icom-dim); font-size: 0.86rem; margin: 6px 0; }
-
-/* Polarplot */
-.icom .ic705-polar-card { padding: 4px; }
-.icom .ic705-polar-card svg { width: 100%; max-width: 330px; display: block; margin: 0 auto; }
-.icom .ic705-max-dot { fill: #FAC21A; }
-.icom .ic705-now-dot { fill: var(--icom-amber); stroke: #FFFFFF; stroke-width: 1.2; filter: drop-shadow(0 0 4px var(--icom-amber)); }
-.icom .ic705-now-label { fill: var(--icom-amber); font-size: 8px; font-weight: 700; text-anchor: middle; paint-order: stroke; stroke: #0C0F11; stroke-width: 2px; }
-.icom .ic705-live-sky { margin: 0 0 8px; padding: 6px 9px; border-radius: 3px; border: 1px solid rgba(250, 191, 13,0.45); background: rgba(250, 191, 13,0.07); font-size: 0.85rem; font-variant-numeric: tabular-nums; }
-.icom .ic705-live-sky b { color: var(--icom-amber); }
-.icom .ic705-audibility { margin: 0 0 8px; padding: 6px 9px; border-radius: 3px; font-weight: 600; border: 1px solid; font-size: 0.9rem; }
-.icom .ic705-audibility.q-weak { color: #FABE0B; border-color: rgba(250, 190, 11,0.5); background: rgba(250, 190, 11,0.08); }
-.icom .ic705-audibility.q-ok { color: #75D78C; border-color: rgba(117, 215, 140,0.5); background: rgba(117, 215, 140,0.08); }
-.icom .ic705-audibility.q-good { color: var(--icom-green); border-color: rgba(106, 212, 131,0.55); background: rgba(106, 212, 131,0.08); }
-.icom .ic705-audibility small { display: block; font-weight: 400; opacity: 0.85; margin-top: 2px; }
-.icom .ic705-pass-facts { display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; margin: 8px 0 0; font-size: 0.84rem; }
-.icom .ic705-pass-facts dt { color: var(--icom-dim); }
-.icom .ic705-pass-facts dd { margin: 0; font-variant-numeric: tabular-nums; }
-
-/* Melde-Dialog */
-.icom-dialog { --icom-text: #F7F7F6; --icom-dim: #8E969D; --icom-cyan: #73D68A; --icom-amber: #FABF0D; --icom-mono: "SF Mono", Menlo, Consolas, monospace; padding: 0; width: min(560px, 94vw); }
-.icom-dialog::backdrop { background: rgba(11, 13, 15,0.6); }
-.icom-dialog .icom-field-label { color: var(--icom-dim); }
-.icom-dialog-sat { margin: 0 0 6px; font-weight: 700; color: var(--icom-amber); }
-.icom-field-radios label { display: inline-flex; gap: 4px; align-items: center; margin-right: 10px; font-size: 0.9rem; }
-.icom-dialog-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; }
-.icom-dialog .rig-mode-note { color: var(--icom-amber); }
-
-.rig-reconnect { font: inherit; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.06em; padding: 3px 10px; border-radius: 3px; border: 1px solid #3A424B; background: #232930; color: #E8EAE6; cursor: pointer; margin-left: 10px; }
-.rig-reconnect:hover { border-color: #5FB0FF; color: #fff; }
-.rig-reconnect:disabled { opacity: 0.6; cursor: wait; }
-.rig-reconnect-msg { font-size: 0.74rem; color: #9AA1A8; margin-left: 10px; }
-.rig-reconnect-msg.is-ok { color: #7CD992; }
-.rig-reconnect-msg.is-err { color: #FF4D4D; }
-</style>
+{% include "_icom_style.html" %}
+<style>.icom-panels:has(> #ic705-satellite-card) { grid-template-columns: repeat(2, minmax(0, 1fr)); } @media (max-width: 820px) { .icom-panels:has(> #ic705-satellite-card) { grid-template-columns: 1fr; } }</style>
 
 <style>
-.rig-vfo-offset { margin-left: 10px; font-family: var(--icom-mono); font-variant-numeric: tabular-nums; font-size: 0.78rem; font-weight: 700; color: var(--icom-amber); white-space: nowrap; }
+.rig-vfo-offset { margin-left: 10px; font-family: Archivo, "Helvetica Neue", sans-serif; font-variant-numeric: tabular-nums; font-size: 13px; font-weight: 700; color: var(--icom-amber); white-space: nowrap; }
 .rig-vfo-reset { border-color: var(--icom-amber); color: var(--icom-amber); }
 .icom .ic705-alltx { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 0.4em; }
-.icom .ic705-alltx-toggle, .icom .ic705-alltx-btn { padding: 4px 9px; border-radius: 3px; border: 1px solid #30363B; background: #101417; color: inherit; font: inherit; font-size: 0.85em; cursor: pointer; font-variant-numeric: tabular-nums; }
+.icom .ic705-alltx-toggle, .icom .ic705-alltx-btn { padding: 4px 9px; border-radius: 3px; border: 1px solid #146161; background: #092D2D; color: inherit; font: inherit; font-size: 0.85em; cursor: pointer; font-variant-numeric: tabular-nums; }
 .icom .ic705-alltx-toggle { border-style: dashed; color: var(--icom-dim); }
 .icom .ic705-alltx-btn b { color: var(--icom-cyan); }
 .icom .ic705-alltx-btn.is-dead { opacity: 0.55; }
@@ -1191,7 +796,7 @@ select.icom-input option { color: #0B0D0F; }
 var audioRadioBtn = document.getElementById("rig-audio-radio");
 var audioMacBtn = document.getElementById("rig-audio-mac");
 var audioPlayer = document.getElementById("rig-audio-player");
-var audioStreamUrl = "http://" + window.location.hostname + ":8766/stream.mp3";
+var audioStreamUrl = "http://" + window.location.hostname + ":" + (window.ORBIT_RIG_AUDIO_PORT || 8766) + "/stream.mp3";
 
   function fmtDigits(hz) {
     if (hz === null || hz === undefined) { return "---.---.---"; }
@@ -1729,7 +1334,7 @@ var audioStreamUrl = "http://" + window.location.hostname + ":8766/stream.mp3";
   var gain = document.getElementById("ic705-wf-gain");
   var scale = document.getElementById("ic705-wf-scale");
   var errEl = document.getElementById("ic705-wf-error");
-  var streamUrl = "http://" + window.location.hostname + ":8766/stream.mp3";
+  var streamUrl = "http://" + window.location.hostname + ":" + (window.ORBIT_RIG_AUDIO_PORT || 8766) + "/stream.mp3";
   var ctx2d = canvas.getContext("2d");
   var audio = null, actx = null, analyser = null, bins = null, timer = null, rowImg = null;
 
@@ -1751,7 +1356,7 @@ var audioStreamUrl = "http://" + window.location.hostname + ":8766/stream.mp3";
     var w = Math.max(200, Math.round(canvas.clientWidth));
     if (canvas.width !== w) {
       canvas.width = w;
-      ctx2d.fillStyle = "#0C0F11";
+      ctx2d.fillStyle = "#082525";
       ctx2d.fillRect(0, 0, canvas.width, canvas.height);
       rowImg = ctx2d.createImageData(w, 1);
     }
@@ -2172,7 +1777,7 @@ var audioStreamUrl = "http://" + window.location.hostname + ":8766/stream.mp3";
   setInterval(pollSky, 3000);
 
   var audioHealth = document.getElementById("ic705-audio-health");
-  fetch("http://" + window.location.hostname + ":8766/health")
+  fetch("http://" + window.location.hostname + ":" + (window.ORBIT_RIG_AUDIO_PORT || 8766) + "/health")
     .then(function (r) { return r.json(); })
     .then(function (d) {
       audioHealth.textContent = "Audio-Stream bereit (" + d.source + ") – Ton am Mac über „MAC“.";
@@ -2588,7 +2193,7 @@ var audioStreamUrl = "http://" + window.location.hostname + ":8766/stream.mp3";
   var forceSel = $("sstv-force-mode"), forceBtn = $("sstv-force"), autoBox = $("sstv-autosave");
   var stateEl = $("sstv-state"), modeEl = $("sstv-mode"), linesEl = $("sstv-lines"), toneEl = $("sstv-tone");
   var barEl = $("sstv-bar-fill"), markEl = $("sstv-tone-mark"), gallery = $("sstv-gallery"), screen = $("sstv-screen");
-  var streamUrl = "http://" + window.location.hostname + ":8766/stream.mp3";
+  var streamUrl = "http://" + window.location.hostname + ":" + (window.ORBIT_RIG_AUDIO_PORT || 8766) + "/stream.mp3";
   var actx = null, audio = null, proc = null, dec = null, timer = null, imgData = null, lastImage = null;
   var shots = [];
 
@@ -2607,7 +2212,7 @@ var audioStreamUrl = "http://" + window.location.hostname + ":8766/stream.mp3";
   function setupCanvas(mode) {
     canvas.width = mode.w; canvas.height = mode.h;
     screen.style.aspectRatio = mode.w + " / " + mode.h;
-    c2d.fillStyle = "#0B0D0F"; c2d.fillRect(0, 0, mode.w, mode.h);
+    c2d.fillStyle = "#072323"; c2d.fillRect(0, 0, mode.w, mode.h);
     imgData = c2d.createImageData(mode.w, mode.h);
   }
   function draw(rgba) {
@@ -2659,13 +2264,13 @@ var audioStreamUrl = "http://" + window.location.hostname + ":8766/stream.mp3";
       modeEl.textContent = e.mode.name + (e.fromVis ? "" : " (ohne VIS)");
       linesEl.textContent = "0/" + e.mode.h;
       barEl.style.width = "0";
-      setState("● EMPFANG", "#6AD483");
+      setState("● EMPFANG", "#63DB77");
       finishBtn.disabled = false; saveBtn.disabled = false;
     } else if (e.type === "progress") {
       linesEl.textContent = e.lines + "/" + e.total;
       barEl.style.width = (e.lines / e.total * 100).toFixed(1) + "%";
     } else if (e.type === "vis-unknown") {
-      setState("VIS " + e.code + " unbekannt", "#FABF0D");
+      setState("VIS " + e.code + " unbekannt", "#9FDCC3");
     } else if (e.type === "done") {
       var r = e.result;
       draw(r.rgba);
@@ -2762,7 +2367,7 @@ var audioStreamUrl = "http://" + window.location.hostname + ":8766/stream.mp3";
   function decodeSamples(x, rate) {
     if (audio) { stop(); }
     var fd = new OrbitSSTV.Decoder(rate, { onEvent: onEvent }), i = 0, chunk = Math.round(rate * 2);
-    setState("Datei …", "#73D68A"); msg("Suche VIS-Code in der Aufnahme …");
+    setState("Datei …", "#6CDD7F"); msg("Suche VIS-Code in der Aufnahme …");
     (function step() {
       var end = Math.min(x.length, i + chunk);
       fd.process(x.subarray(i, end)); i = end;
@@ -2789,310 +2394,19 @@ var audioStreamUrl = "http://" + window.location.hostname + ":8766/stream.mp3";
 
 <script>
 (function () {
-  var form = document.getElementById("vfo-form");
-  if (!form) { return; }
-  var freqEl = document.getElementById("vfo-freq");
-  var modeEl = document.getElementById("vfo-mode");
-  var shiftSeg = document.getElementById("vfo-shift");
-  var offsetEl = document.getElementById("vfo-offset");
-  var toneSeg = document.getElementById("vfo-tone-mode");
-  var toneEl = document.getElementById("vfo-tone");
-  var hintEl = document.getElementById("vfo-tx-hint");
-  var errEl = document.getElementById("vfo-error");
-  var readbackEl = document.getElementById("vfo-readback");
-  var applyBtn = document.getElementById("vfo-apply");
-  var readBtn = document.getElementById("vfo-read");
-  var shift = "0", toneMode = "off", shiftTouched = false;
-
-  function num(v) { return parseFloat(String(v || "").replace(",", ".")); }
-  function fmtMhz(hz) { return (hz / 1e6).toFixed(4).replace(".", ","); }
-  function showError(msg) { errEl.hidden = !msg; errEl.textContent = msg || ""; }
-  function setSeg(seg, attr, value) {
-    Array.prototype.forEach.call(seg.querySelectorAll("button"), function (b) {
-      b.classList.toggle("is-active", b.dataset[attr] === value);
-    });
-  }
-  function setShift(v) { shift = v; setSeg(shiftSeg, "shift", v); offsetEl.disabled = v === "0"; updateHint(); }
-  function setTone(v) { toneMode = v; setSeg(toneSeg, "tone", v); toneEl.disabled = v === "off"; updateHint(); }
-
-  // Uebliche Relais-Ablagen in DL (Ausgabe = RX, Eingabe = RX - Ablage)
-  function bandDefault(mhz) {
-    if (mhz >= 145.5875 && mhz <= 145.8) { return { shift: "-", khz: 600 }; }
-    if (mhz >= 438.65 && mhz <= 439.475) { return { shift: "-", khz: 7600 }; }
-    if (mhz >= 29.52 && mhz <= 29.7) { return { shift: "-", khz: 100 }; }
-    if (mhz >= 144 && mhz <= 148) { return { shift: "0", khz: 600 }; }
-    if (mhz >= 430 && mhz <= 450) { return { shift: "0", khz: 7600 }; }
-    if (mhz >= 28 && mhz <= 29.7) { return { shift: "0", khz: 100 }; }
-    if (mhz >= 50 && mhz <= 54) { return { shift: "0", khz: 600 }; }
-    return null;
-  }
-
-  function updateHint() {
-    var f = num(freqEl.value);
-    if (!f) { hintEl.textContent = ""; return; }
-    var tx = f;
-    if (shift !== "0") { tx = f + (shift === "+" ? 1 : -1) * num(offsetEl.value) / 1000; }
-    var txt = "RX " + f.toFixed(4).replace(".", ",") + " MHz · TX " + tx.toFixed(4).replace(".", ",") + " MHz";
-    if (toneMode !== "off") { txt += " · " + toneMode.toUpperCase() + " " + toneEl.value.replace(".", ",") + " Hz"; }
-    hintEl.textContent = txt;
-  }
-
-  shiftSeg.addEventListener("click", function (e) {
-    var b = e.target.closest("button"); if (!b) { return; }
-    shiftTouched = true; setShift(b.dataset.shift);
-  });
-  toneSeg.addEventListener("click", function (e) {
-    var b = e.target.closest("button"); if (!b) { return; }
-    setTone(b.dataset.tone);
-  });
-  freqEl.addEventListener("input", function () {
-    if (selectedRelais && Math.abs(x0(selectedRelais) - Math.round(num(freqEl.value) * 1e6)) >= 1000) {
-      selectedRelais = null; relaisSel.value = ""; relaisInfo.hidden = true;
-    }
-    var d = bandDefault(num(freqEl.value));
-    if (d) {
-      offsetEl.value = String(d.khz);
-      if (!shiftTouched) { setShift(d.shift); }
-    }
-    updateHint();
-  });
-  offsetEl.addEventListener("input", updateHint);
-  toneEl.addEventListener("change", updateHint);
-
-  function showReadback(d) {
-    if (!d || d.reachable === false) { readbackEl.textContent = "IC-705 nicht erreichbar"; return; }
-    var t = fmtMhz(d.frequency_hz) + " MHz " + (d.mode || "");
-    var r = d.repeater;
-    if (r) {
-      if (r.shift !== "0") { t += " · DUP" + (r.shift === "+" ? "+" : "−") + " " + (r.offset_hz / 1000).toLocaleString("de-DE") + " kHz"; }
-      if (r.tone_mode !== "off" && r.tone_hz) { t += " · " + r.tone_mode.toUpperCase() + " " + r.tone_hz.toFixed(1).replace(".", ",") + " Hz"; }
-    }
-    readbackEl.textContent = t;
-  }
-
-  function fillFrom(d) {
-    if (!d || d.reachable === false) { return; }
-    freqEl.value = (d.frequency_hz / 1e6).toFixed(4);
-    var m = (d.mode || "").toUpperCase();
-    if (Array.prototype.some.call(modeEl.options, function (o) { return o.value === m; })) { modeEl.value = m; }
-    var r = d.repeater;
-    if (r) {
-      setShift(r.shift);
-      if (r.offset_hz) { offsetEl.value = String(r.offset_hz / 1000); }
-      if (r.tone_hz) {
-        var v = r.tone_hz.toFixed(1);
-        if (Array.prototype.some.call(toneEl.options, function (o) { return o.value === v; })) { toneEl.value = v; }
-      }
-      setTone(r.tone_mode);
-      shiftTouched = true;
-    }
-    updateHint();
-  }
-
-  // Anzeige im grossen Display (siehe tickSat): aktuelles Relais / Handbetrieb
-  var MANUAL_KEY = "ic705-manual";
+  // Handbetrieb/Relais (eingestellt auf der Seite Relaisbetrieb) im Display anzeigen,
+  // solange der IC-705 noch auf dieser Frequenz steht
+  var saved = null;
+  try { saved = JSON.parse(localStorage.getItem("ic705-manual") || "null"); } catch (e) {}
   window.ic705SetManual = function (m) {
     window.ic705Manual = m;
-    try {
-      if (m) { localStorage.setItem(MANUAL_KEY, JSON.stringify(m)); } else { localStorage.removeItem(MANUAL_KEY); }
-    } catch (e) {}
+    try { if (m) { localStorage.setItem("ic705-manual", JSON.stringify(m)); } else { localStorage.removeItem("ic705-manual"); } } catch (e) {}
   };
-  var selectedRelais = null;
-  function manualFromReadback(d) {
-    var r = d.repeater || {};
-    var rep = "";
-    if (r.shift && r.shift !== "0") {
-      rep = "DUP" + (r.shift === "+" ? "+" : "−") + " " + (r.offset_hz >= 1e6 ? de(r.offset_hz / 1e6, 1) + " MHz" : (r.offset_hz / 1000) + " kHz");
-    } else {
-      rep = "Simplex";
-    }
-    if (r.tone_mode && r.tone_mode !== "off" && r.tone_hz) { rep += " · " + r.tone_mode.toUpperCase() + " " + de(r.tone_hz, 1) + " Hz"; }
-    var x = selectedRelais && Math.abs(x0(selectedRelais) - d.frequency_hz) < 1000 ? selectedRelais : null;
-    var m = {
-      freq_hz: d.frequency_hz,
-      freq: fmtMhz(d.frequency_hz) + " MHz " + (d.mode || ""),
-      repeater: rep,
-    };
-    if (x) {
-      m.name = x.call; m.tag = "Relais";
-      m.label = x.qth + " · " + x.dist_km + " km ·";
-      var info = [];
-      if (x.access === "1750") { info.push("öffnet mit 1750-Hz-Tonruf (am Gerät auslösen)"); }
-      if (x.note) { info.push(x.note); }
-      m.info = info.join(" · ");
-    } else {
-      m.name = "Handbetrieb"; m.tag = "VFO"; m.label = "frei eingestellt ·"; m.info = "";
-    }
-    return m;
-  }
-  function x0(x) { return Math.round(x.rx_mhz * 1e6); }
-
-  function readFromRig(fill) {
-    return fetch("/api/rig/vfo").then(function (r) { return r.json(); }).then(function (d) {
-      showReadback(d);
-      if (fill) { fillFrom(d); }
-      if (d.repeater_error) { showError("Relais-Werte nicht lesbar: " + d.repeater_error); }
-      return d;
-    }).catch(function () { readbackEl.textContent = "Status unbekannt"; });
-  }
-
-  readBtn.addEventListener("click", function () { showError(null); readFromRig(true); });
-
-  form.addEventListener("submit", function (e) {
-    e.preventDefault();
-    showError(null);
-    applyBtn.disabled = true;
-    applyBtn.textContent = "Wird eingestellt …";
-    fetch("/api/rig/vfo", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        freq_mhz: freqEl.value, mode: modeEl.value, shift: shift,
-        offset_khz: offsetEl.value, tone_mode: toneMode, tone_hz: toneEl.value,
-      }),
-    })
-      .then(function (r) { return r.json().then(function (d) { if (!r.ok) { throw new Error(d.detail || "Fehler"); } return d; }); })
-      .then(function (d) {
-        showReadback(d);
-        if (d.repeater_error) { showError(d.repeater_error); }
-        window.ic705SetManual(manualFromReadback(d));
-        document.dispatchEvent(new Event("rig-tracking-changed"));
-      })
-      .catch(function (err) { showError("Nicht eingestellt: " + err.message); })
-      .then(function () { applyBtn.disabled = false; applyBtn.textContent = "▶ Einstellen"; });
-  });
-
-  // ---- Relais-Speicherliste: Auswahl stellt sofort ein ----
-  var relaisSel = document.getElementById("vfo-relais");
-  var relaisInfo = document.getElementById("vfo-relais-info");
-  var relaisList = [];
-  function de(n, d) { return Number(n).toFixed(d).replace(".", ","); }
-  fetch("/api/rig/relais").then(function (r) { return r.json(); }).then(function (d) {
-    relaisList = d.relais || [];
-    ["10m", "2m", "70cm"].forEach(function (band) {
-      var items = relaisList.map(function (x, i) { return [x, i]; }).filter(function (p) { return p[0].band === band; });
-      if (!items.length) { return; }
-      var grp = document.createElement("optgroup");
-      grp.label = band + " · Ablage −" + (band === "70cm" ? "7,6 MHz" : (band === "2m" ? "600 kHz" : "100 kHz"));
-      items.forEach(function (p) {
-        var x = p[0], o = document.createElement("option");
-        o.value = String(p[1]);
-        o.textContent = x.call + " · " + de(x.rx_mhz, 4).replace(/0+$/, "").replace(/,$/, "") + " · " + x.qth + " (" + x.dist_km + " km)";
-        grp.appendChild(o);
-      });
-      relaisSel.appendChild(grp);
-    });
-  }).catch(function () { relaisSel.disabled = true; });
-
-  relaisSel.addEventListener("change", function () {
-    var x = relaisList[Number(relaisSel.value)];
-    selectedRelais = x || null;
-    if (!relaisSel.value || !x) { relaisInfo.hidden = true; return; }
-    freqEl.value = x.rx_mhz.toFixed(4);
-    modeEl.value = "FM";
-    offsetEl.value = String(x.offset_khz);
-    setShift(x.shift || "0");
-    shiftTouched = true;
-    if (x.ctcss_hz) {
-      var v = Number(x.ctcss_hz).toFixed(1);
-      if (Array.prototype.some.call(toneEl.options, function (o) { return o.value === v; })) { toneEl.value = v; }
-      setTone("tone");
-    } else {
-      setTone("off");
-    }
-    var info = "<b>" + x.call + "</b> " + x.qth + " · " + x.dist_km + " km";
-    if (x.ctcss_hz) { info += " · CTCSS " + de(x.ctcss_hz, 1) + " Hz"; }
-    if (x.access === "1750") { info += " · öffnet mit <b>1750-Hz-Tonruf</b> (am Gerät auslösen)"; }
-    if (x.note) { info += " · " + x.note; }
-    if (/ungeprüft/.test(x.source || "")) { info += " · <i>Quelle ungeprüft</i>"; }
-    relaisInfo.innerHTML = info;
-    relaisInfo.hidden = false;
-    updateHint();
-    if (form.requestSubmit) { form.requestSubmit(); } else { applyBtn.click(); }
-  });
-
-  // ---- Relais-Scan ----
-  var scanBand = document.getElementById("vfo-scan-band");
-  var scanStartBtn = document.getElementById("vfo-scan-start");
-  var scanBox = document.getElementById("vfo-scan-status");
-  var scanText = document.getElementById("vfo-scan-text");
-  var scanHoldBtn = document.getElementById("vfo-scan-hold");
-  var scanSkipBtn = document.getElementById("vfo-scan-skip");
-  var scanStopBtn = document.getElementById("vfo-scan-stop");
-  var scanTimer = null, scanWasActive = false;
-  function relaisIndex(r) {
-    for (var i = 0; i < relaisList.length; i++) {
-      if (relaisList[i].call === r.call && relaisList[i].rx_mhz === r.rx_mhz) { return i; }
-    }
-    return -1;
-  }
-  function scanPost(action, body) {
-    return fetch("/api/rig/scan/" + action, {
-      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body || {}),
-    }).then(function (r) { return r.json().then(function (d) { if (!r.ok) { throw new Error(d.detail || "Fehler"); } return d; }); });
-  }
-  function renderScan(st) {
-    var active = !!(st && st.active);
-    scanStartBtn.disabled = active;
-    scanBand.disabled = active;
-    scanBox.hidden = !active;
-    scanBox.classList.toggle("is-paused", active && st.state === "paused");
-    if (active && st.current) {
-      var r = st.current;
-      var where = r.call + " " + de(r.rx_mhz, 4) + " MHz · " + r.qth;
-      if (st.state === "paused") {
-        scanText.innerHTML = "<b>Signal auf " + r.call + "</b> " + de(r.rx_mhz, 4) + " MHz · " + r.qth + " – " +
-          (st.resume_in > 0 ? "weiter in " + Math.ceil(st.resume_in) + " s" : "wartet, bis der Durchgang vorbei ist");
-      } else {
-        scanText.textContent = "Scan " + (st.index + 1) + "/" + st.channels + ": " + where + (st.cycles ? " · Runde " + (st.cycles + 1) : "");
-      }
-      window.ic705Manual = {
-        name: r.call, tag: st.state === "paused" ? "Signal" : "Scan",
-        label: r.qth + " · " + r.dist_km + " km ·", freq: de(r.rx_mhz, 4) + " MHz FM",
-        repeater: st.state === "paused" ? (st.resume_in > 0 ? "weiter in " + Math.ceil(st.resume_in) + " s" : "Durchgang läuft") : "Scan " + (st.index + 1) + "/" + st.channels,
-        info: st.state === "paused" ? "📌 Bleiben im Handbetrieb-Feld hält das Relais" : "",
-      };
-    }
-    if (!active && scanWasActive) {
-      if (st && st.state === "held" && st.current) {
-        var idx = relaisIndex(st.current);
-        if (idx >= 0) { relaisSel.value = String(idx); selectedRelais = relaisList[idx]; }
-        readFromRig(true).then(function (d) { if (d && d.reachable !== false) { window.ic705SetManual(manualFromReadback(d)); } });
-      } else {
-        window.ic705SetManual(null);
-        readFromRig(true);
-      }
-      if (st && st.error) { showError(st.error); } else if (st && st.note && st.state === "stopped" && st.note !== "beendet") { showError("Scan beendet: " + st.note); }
-    }
-    scanWasActive = active;
-    if (active && !scanTimer) { scanTimer = setInterval(pollScan, 700); }
-    if (!active && scanTimer) { clearInterval(scanTimer); scanTimer = null; }
-  }
-  function pollScan() {
-    fetch("/api/rig/scan/status").then(function (r) { return r.json(); }).then(function (d) { renderScan(d.status); }).catch(function () {});
-  }
-  scanStartBtn.addEventListener("click", function () {
-    showError(null);
-    scanStartBtn.disabled = true;
-    scanPost("start", { band: scanBand.value })
-      .then(function (d) { scanWasActive = true; renderScan(d.status); document.dispatchEvent(new Event("rig-tracking-changed")); })
-      .catch(function (err) { scanStartBtn.disabled = false; showError("Scan nicht gestartet: " + err.message); });
-  });
-  scanHoldBtn.addEventListener("click", function () { scanPost("hold").then(function (d) { renderScan(d.status); }).catch(function (e) { showError(e.message); }); });
-  scanSkipBtn.addEventListener("click", function () { scanPost("skip").then(function (d) { renderScan(d.status); }).catch(function () {}); });
-  scanStopBtn.addEventListener("click", function () { scanPost("stop").then(function (d) { renderScan(d.status); }).catch(function () {}); });
-  pollScan();
-
-  setShift("0"); setTone("off");
-  var savedManual = null;
-  try { savedManual = JSON.parse(localStorage.getItem(MANUAL_KEY) || "null"); } catch (e) {}
-  readFromRig(true).then(function (d) {
-    if (savedManual && d && d.reachable !== false && Math.abs(savedManual.freq_hz - d.frequency_hz) < 1000) {
-      window.ic705Manual = savedManual;
-    } else if (savedManual) {
-      window.ic705SetManual(null);
-    }
-  });
+  if (!saved) { return; }
+  fetch("/api/rig/state").then(function (r) { return r.json(); }).then(function (d) {
+    if (d && d.reachable !== false && Math.abs(saved.freq_hz - d.frequency_hz) < 1000) { window.ic705Manual = saved; }
+    else { window.ic705SetManual(null); }
+  }).catch(function () {});
 })();
 </script>
 
