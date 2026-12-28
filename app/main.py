@@ -3774,7 +3774,7 @@ async def _amsat_live_entries(hours: int) -> dict:
     }
 
 
-async def _live_observer_candidates(hours: int) -> dict:
+async def _live_observer_candidates(hours: int, only_active_rig: bool = True) -> dict:
     """Kandidaten fuer die Live-Beobachtung: AMSAT-Live-Eintraege, deren letzter
     Bericht im Zeitraum nicht "nicht gehoert" ist, mit Transponder und Bahndaten.
     Je Satellit zaehlt nur ein Eintrag (der zuletzt gehoerte)."""
@@ -3816,7 +3816,7 @@ async def _live_observer_candidates(hours: int) -> dict:
             )
             if transponder is None:
                 continue
-            if not _active_rig_receives(entry.get("downlink_hz")):
+            if only_active_rig and not _active_rig_receives(entry.get("downlink_hz")):
                 continue  # z. B. IC-7300: keine 2-m-/70-cm-Downlinks
             if entry.get("rig_mode"):
                 transponder = {**transponder, "mode": entry["rig_mode"]}
@@ -4698,7 +4698,7 @@ async def globus_data(satellite: str = "") -> dict:
     start = now_utc - timedelta(minutes=10)
     items: dict[str, dict] = {}
     try:
-        live = await _live_observer_candidates(24)
+        live = await _live_observer_candidates(24, only_active_rig=False)
         for candidate in live["candidates"]:
             variant = candidate["variants"][0]
             items[candidate["norad_id"]] = {
