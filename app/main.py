@@ -1717,6 +1717,8 @@ async def satellites_page(request: Request):
             "records": status["records"],
             "satellites": records,
             "satellite_alt_names": satellite_alt_names,
+            "tle_source": status["source"] or translate_text("value.none"),
+            "tle_updated_utc": status["updated_utc"],
         },
     )
 

@@ -412,3 +412,8 @@ body .mission-content .himmel-stand .update-dataset-button{margin:14px 20px;widt
 .globus [hidden]{display:none!important}
 @media(max-width:1100px){.globus{grid-template-columns:minmax(0,1fr);grid-template-rows:none;height:auto;max-height:none;min-height:0}.globus-bild{grid-column:1;grid-row:1;height:min(96vw,600px)}.globus-bild{height:auto!important}.globus canvas{position:relative;height:min(96vw,560px)!important}.globus-rig{position:static;width:auto;border-width:2px 0 0;border-radius:0}.globus-vfo{font-size:36px}.globus-legende{display:none}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-delay:0s!important;animation-iteration-count:1!important;transition-duration:.01ms!important}@view-transition{navigation:none}}
+/* Satelliten: Abruf von Hand */
+.sat-update{display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px;margin:0 0 24px}
+.sat-update p{margin:0;font-size:var(--s2)}
+body .mission-content .sat-update .update-dataset-button{width:auto;margin:0;padding:0 20px;min-height:46px;justify-content:center;cursor:pointer}
+.sat-update .dataset-update-status{margin:0}.sat-update .dataset-update-status:empty{display:none}

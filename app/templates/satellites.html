@@ -69,6 +69,21 @@ class="satellite-search-input"
 </article>
 </section>
 
+{% set hd = lang() == 'de' %}
+<section class="sat-update">
+<p>{{ 'Quelle' if hd else 'Source' }}: <strong>{{ tle_source }}</strong><span id="sat-update-time" data-utc="{{ tle_updated_utc or '' }}"></span></p>
+<button class="update-dataset-button" id="update-dataset-button" type="button"><span class="update-button-label">{{ t('dashboard.update_dataset') }}</span></button>
+<div class="dataset-update-status" id="dataset-update-status" role="status" aria-live="polite"></div>
+</section>
+<script>
+(function () {
+var e = document.getElementById("sat-update-time");
+if (!e || !e.dataset.utc) { return; }
+var de = {{ 'true' if hd else 'false' }}, utc = (document.body.dataset.timeDisplay || "") === "utc";
+e.textContent = (de ? ", aktualisiert am " : ", updated ") + new Date(e.dataset.utc).toLocaleString(de ? "de-DE" : "en-GB", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", timeZone: utc ? "UTC" : undefined }) + (utc ? " UTC" : "");
+})();
+</script>
+
 <section>
 {% if satellites %}
 <div class="table-scroll">
