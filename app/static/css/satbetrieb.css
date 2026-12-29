@@ -17,7 +17,10 @@ body .mission-content .sb-held #sb-auto.leise{background:#fff;color:var(--g-tint
 .sb-held .sb-lage{margin-top:14px;padding-top:10px;border-top:1px solid var(--g-tinte)}
 .sb-held .sb-lage.ist-fehler{font-weight:700}
 /* Listen */
-.sb-hoerbar{flex:1 1 auto;min-height:300px}
+.sb-hoerbar{flex:1 1 auto;min-height:620px}
+.sb:has(.sb-hoerbar)>.sb-rechts{grid-template-rows:1fr auto}
+.sb-hoerbar>:is(h3,.globus-letzter,.sb-opt){flex:none}
+body .sb .sb-zeile.ist-bald[aria-pressed=true]{background:var(--g-hell)}
 .sb-liste{flex:1 1 0;min-height:0;overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--g-tinte) transparent}
 body .sb .sb-zeile{position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto 84px;align-items:center;gap:10px;box-sizing:border-box;width:100%;min-height:45px;margin:0;padding:0 20px;border:0;border-bottom:1px solid #A9D3C3;border-radius:0;background:none;color:var(--g-tinte);font-size:var(--s2);text-align:left;font-variant-numeric:tabular-nums}
 body .sb button.sb-zeile{cursor:pointer;transition:background-color .2s,padding-left .22s cubic-bezier(.2,.8,.2,1)}
@@ -154,7 +157,7 @@ body .icom-dialog .icom-input{border:var(--g-rahmen);border-radius:var(--rk);bac
 body .icom-dialog .icom-btn{border:var(--g-rahmen)!important;border-radius:var(--rk);background:#fff!important;color:var(--g-tinte)}
 body .icom-dialog .icom-btn-go{background:var(--g-tinte)!important;color:var(--g-mint)}
 @media(max-width:1350px){body .icom .icom-keys{grid-template-columns:repeat(2,minmax(0,1fr))}.sb-himmel #ic705-plot-wrap{grid-template-columns:minmax(0,1fr)}.sb{grid-template-columns:310px minmax(0,1fr)}}
-@media(max-width:1100px){.sb{grid-template-columns:minmax(0,1fr)}.sb-hoerbar .sb-liste{flex:none}}
+@media(max-width:1100px){.sb{grid-template-columns:minmax(0,1fr)}.sb-hoerbar{min-height:0}.sb-hoerbar .sb-liste{flex:none}}
 @media(max-width:900px){body .icom .icom-keys{grid-template-columns:repeat(2,minmax(0,1fr))}.sb-dekoderpaar{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:620px){.sb-rechts,body .icom .icom-keys{grid-template-columns:minmax(0,1fr)}.sb-rechts>.icom-radio{grid-column:auto}.sb-rechts .sb-box{min-height:0}.sb-liste{flex:none;max-height:340px}.cw-tasten{grid-template-columns:1fr 1fr}}
 .icom .icom-slot.s-conflict{background:#F2C14E}
@@ -216,4 +219,3 @@ body .relais-page .vfo-seg button.is-active{background:var(--g-tinte)!important;
 .relais-page #vfo-readback{flex-basis:100%;margin:0;white-space:normal;text-align:left}
 body .relais-page .vfo-scan-status.is-paused{background:none!important;box-shadow:none!important}
 body .relais-page .vfo-scan-status[hidden]{display:none}
-body .sb .sb-zeile.ist-bald{min-height:41px}
