@@ -1,5 +1,28 @@
 # Changelog
 
+## 4.3.1 „Pluto“ – 29.12.2026
+
+Die Funkseiten sind jetzt so übersichtlich wie die Übersicht, Umschalten geht sofort, und neue Satelliten werden wieder gefunden.
+
+### Satelliten-Betrieb
+- Neu aufgebaut: Countdown, Liste „Jetzt und demnächst hörbar“, Betriebsarten, Himmel und Funkgerät in hellen, klar getrennten Boxen. Automatik direkt auf der Seite.
+- Bei mehreren gleichzeitig hörbaren Satelliten stellt ein Klick das Funkgerät sofort um, ebenso der Wechsel der Betriebsart. Das gilt auch für Globus und Liste der *Übersicht*.
+- Die Liste zeigt dieselben Satelliten wie die Übersicht (24 Stunden statt 120 Minuten).
+- **CW-Dekoder** für Baken neben SSTV, auch für Aufnahmen. Sucht Ton und Tempo selbst. Bisher nur mit künstlichen Signalen geprüft.
+
+### Relaisbetrieb und Digitale Betriebsarten
+- Gleiche Gestaltung wie die Übersicht. Beim Relaisbetrieb zeigt Rot ein empfangenes Signal, bei FT8/FT4/WSPR eine laufende Aussendung.
+- Großer Countdown bis zur nächsten Auswertung, Knopf „Senden abbrechen“ während der Aussendung.
+
+### Neue Satelliten
+- Fehler behoben: Satelliten mit sechsstelliger NORAD-Nummer (ab 100000, in TLE-Daten „A1102“) wurden Namen und Frequenzen von SatNOGS nicht zugeordnet. Sie fehlten deshalb auch auf dem Globus und in der Automatik, zum Beispiel SO-131 und AO-129.
+- Die Seite zeigt Starts der letzten 90 Tage mit Datum und Frequenz, filterbar nach dem gewählten Funkgerät.
+
+### Außerdem
+- Polarplot mit aktueller Satellitenposition am Globus.
+- Der Globus zeigt alle gemeldeten Satelliten, auch wenn der IC-7300 gewählt ist.
+- Bahndaten lassen sich auf der Seite *Satelliten* wieder von Hand aktualisieren.
+
 ## 4.3.0 „Pluto“ – 28.12.2026
 
 OrbitHub bekommt ein neues Gesicht: ein lebendiger Globus zeigt, welche Satelliten du gerade hören kannst, und das Funkgerät folgt ihnen von selbst.
