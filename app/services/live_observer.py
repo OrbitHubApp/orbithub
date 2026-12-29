@@ -308,7 +308,7 @@ class LiveObserver:
                     audible = [p for p in positions if p["audible"]]
                     audible.sort(key=lambda p: p["el"], reverse=True)
                     self._status.visible = [
-                        {k: p[k] for k in ("key", "name", "mode", "el", "az", "rig_mode", "downlink_hz")}
+                        {k: p[k] for k in ("key", "name", "mode", "el", "az", "rig_mode", "downlink_hz", "set")}
                         for p in audible
                     ]
 

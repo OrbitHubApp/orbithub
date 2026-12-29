@@ -407,9 +407,17 @@ body .mission-content .himmel-stand .update-dataset-button{margin:14px 20px;widt
 .globus-legende span{display:flex;align-items:center;gap:8px}
 .globus-legende i{width:12px;height:12px;border-radius:50%;border:2px solid #fff;outline:1px solid var(--g-tinte);background:var(--g-tinte);box-sizing:border-box}
 .globus-legende i.rot{background:var(--g-rot)}.globus-legende i.nacht{border-radius:3px;border:0;background:#8FAFA7}
-.globus-heim{position:absolute;right:14px;top:14px;min-height:42px;padding:0 16px;border:var(--g-rahmen);border-radius:0;background:var(--g-tinte);color:var(--g-mint);font-size:var(--s2);font-weight:600;cursor:pointer}
+.globus-heim{position:absolute;left:14px;top:14px;min-height:42px;padding:0 16px;border:var(--g-rahmen);border-radius:0;background:var(--g-tinte);color:var(--g-mint);font-size:var(--s2);font-weight:600;cursor:pointer}
 .globus-heim:not([hidden]){animation:g-auf .3s both}
 .globus [hidden]{display:none!important}
+.globus-polar{position:absolute;right:12px;top:12px;width:176px;margin:0;pointer-events:none}
+.globus-polar svg{display:block;width:100%;overflow:visible}
+.globus-polar text{fill:var(--g-tinte);font:700 8px Archivo,sans-serif;text-anchor:middle}
+.gp-feld{fill:var(--g-petrol);stroke:var(--g-tinte);stroke-width:1.4}.gp-ring{fill:none;stroke:#5E978D;stroke-width:.6}
+.gp-bahn,.gp-rest{fill:none;stroke-linecap:round;stroke-linejoin:round}.gp-bahn{stroke:#8FBFB0;stroke-width:1.6;stroke-dasharray:.1 3.2}.gp-rest{stroke:var(--g-rot);stroke-width:2.6}
+.gp-sat{fill:var(--g-rot);stroke:#fff;stroke-width:1.8}.gp-andere{fill:#fff;stroke:var(--g-tinte);stroke-width:1.2;cursor:pointer;pointer-events:auto}
+.globus-polar figcaption{width:fit-content;box-sizing:border-box;max-width:100%;margin:6px auto 0;padding:3px 9px;border:var(--g-rahmen);border-radius:7px;background:var(--g-weiss);font-size:var(--s1);font-weight:600;line-height:1.3;text-align:center}
+@media(max-width:620px){.globus-polar{width:104px;right:8px;top:8px}.globus-polar figcaption{display:none}}
 @media(max-width:1100px){.globus{grid-template-columns:minmax(0,1fr);grid-template-rows:none;height:auto;max-height:none;min-height:0}.globus-bild{grid-column:1;grid-row:1;height:min(96vw,600px)}.globus-bild{height:auto!important}.globus canvas{position:relative;height:min(96vw,560px)!important}.globus-rig{position:static;width:auto;border-width:2px 0 0;border-radius:0}.globus-vfo{font-size:36px}.globus-legende{display:none}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-delay:0s!important;animation-iteration-count:1!important;transition-duration:.01ms!important}@view-transition{navigation:none}}
 /* Satelliten: Abruf von Hand */

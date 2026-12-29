@@ -189,7 +189,7 @@
       var p = lonlat(q.v), c = vec(base);
       if (dot(c, q.v) < 0.3) { t = [p[0], p[1] * 0.6]; moved = true; el("heim").hidden = false; }
     }
-    turn(t); text(); list(true);
+    turn(t); text(); list(true); polar();
   }
   function fresh() {
     if (reduce.matches) { return; }
@@ -222,6 +222,37 @@
     el("qrg").textContent = sel.downlink_hz ? mhz(sel.downlink_hz) + " MHz " + (sel.rig_mode || "") : "";
     el("funk").href = "/ic705?satellite=" + encodeURIComponent(sel.id);
     el("pass").href = "/passes?satellite=" + encodeURIComponent(sel.id);
+  }
+  /* Polarplot oben rechts: Bahn des Ueberflugs, Position jetzt, alle hoerbaren Satelliten */
+  var arc = null, NSVG = "http://www.w3.org/2000/svg";
+  function dome(l) { var r = 48 * (90 - Math.max(0, l.el)) / 90, a = l.az * D; return [60 + r * Math.sin(a), 60 - r * Math.cos(a)]; }
+  function arcOf(s, p) {
+    var key = s.id + p.rise;
+    if (arc && arc.key === key) { return arc; }
+    var pts = [], el0 = function (x) { var q = at(s, x), l = q && look(q); return l && l.el >= 0 ? l : null; }, a = p.rise, b = p.set, l;
+    while (a > p.rise - 900000 && el0(a - 10000)) { a -= 10000; }
+    while (b < p.set + 900000 && el0(b + 10000)) { b += 10000; }
+    for (var x = a; x <= b; x += 10000) { if ((l = el0(x))) { pts.push({ t: x, p: dome(l) }); } }
+    return (arc = { key: key, pts: pts });
+  }
+  function dpath(pts) { return pts.length > 1 ? "M" + pts.map(function (q) { return q.p[0].toFixed(1) + " " + q.p[1].toFixed(1); }).join("L") : ""; }
+  function polar() {
+    if (!sel) { return; }
+    var t = now(), p = pass(sel, t), q = at(sel, t), l = q && look(q), up = l && l.el >= 0, pts = p ? arcOf(sel, p).pts : [];
+    el("polar").hidden = false;
+    var here = up ? [{ p: dome(l) }] : [];
+    el("p-bahn").setAttribute("d", dpath(pts.filter(function (x) { return x.t <= t; }).concat(here)));
+    el("p-rest").setAttribute("d", dpath(here.concat(pts.filter(function (x) { return x.t > t; }))));
+    var g = el("p-sats"); g.textContent = "";
+    sats.forEach(function (s) {
+      var on = heard(s, t), w = at(s, t); if (s === sel ? !up : !on || !w) { return; }
+      var c = document.createElementNS(NSVG, "circle"), xy = dome(look(w)), n = document.createElementNS(NSVG, "title");
+      c.setAttribute("cx", xy[0].toFixed(1)); c.setAttribute("cy", xy[1].toFixed(1)); c.setAttribute("r", s === sel ? 5 : 3.6);
+      c.setAttribute("class", s === sel ? "gp-sat" : "gp-andere"); n.textContent = s.name; c.appendChild(n);
+      c.addEventListener("click", function () { take(s); });
+      if (s === sel) { g.appendChild(c); } else { g.insertBefore(c, g.firstChild); }
+    });
+    el("p-text").textContent = sel.name + (up ? " " + num(l.el, 0) + "°, " + T.dirs[Math.round(l.az / 45) % 8] : p ? " " + clock(p.rise) : "");
   }
   var rows = {}, sig = "", seen = false;
   function list() {
@@ -286,7 +317,8 @@
       document.dispatchEvent(new Event("orbit-globus"));
       var id = picked && sel ? sel.id : d.focus, f = sats.filter(function (s) { return s.id === id; })[0];
       sel = f || auto(now()); sig = "";
-      if (sel) { text(); list(); lastSeen(); draw(); } else { el("titel").textContent = T.empty; }
+      arc = null;
+      if (sel) { text(); list(); lastSeen(); polar(); draw(); } else { el("titel").textContent = T.empty; }
       window.setTimeout(load, 5 * 60000);
     }).catch(function () { if (!sats.length) { el("titel").textContent = T.err; } window.setTimeout(load, 60000); });
   }
@@ -454,7 +486,7 @@
   window.setInterval(function () {
     if (document.hidden || !sats.length) { return; }
     if (!picked && !root.dataset.focus) { var a = auto(now()); if (a && a !== sel) { drawn = performance.now(); fresh(); sel = a; } }
-    text(); list(); lastSeen();
+    text(); list(); lastSeen(); polar();
   }, 1000);
   /* Laufende Bewegung: 30 Bilder je Sekunde, nur wenn der Globus sichtbar ist */
   var visible = true, tick = 0;

@@ -25,6 +25,13 @@
 </div>
 <div class="globus-bild">
 <canvas role="img" aria-label="{{ 'Erdkugel mit den gerade hörbaren Satelliten' if gl_de else 'Globe with the satellites that can be heard now' }}"></canvas>
+<figure class="globus-polar" id="globus-polar" hidden>
+<svg viewBox="0 0 120 120" role="img" aria-label="{{ 'Polarplot: Bahn und Position am Himmel' if gl_de else 'Polar plot: track and position in the sky' }}">
+<circle class="gp-feld" cx="60" cy="60" r="48"/><circle class="gp-ring" cx="60" cy="60" r="32"/><circle class="gp-ring" cx="60" cy="60" r="16"/><path class="gp-ring" d="M60 12V108M12 60H108"/>
+<text x="60" y="8.5">N</text><text x="114" y="63">{{ 'O' if gl_de else 'E' }}</text><text x="60" y="118">S</text><text x="6" y="63">W</text>
+<path class="gp-bahn" id="globus-p-bahn"/><path class="gp-rest" id="globus-p-rest"/><g id="globus-p-sats"></g></svg>
+<figcaption id="globus-p-text"></figcaption>
+</figure>
 <div class="globus-legende">
 <span><i class="rot"></i>{{ 'jetzt hörbar' if gl_de else 'audible now' }}</span>
 <span><i></i>{{ 'unterwegs' if gl_de else 'on its way' }}</span>
@@ -62,4 +69,4 @@
 <script src="{{ url_for('static', path='vendor/d3-array.min.js') }}"></script>
 <script src="{{ url_for('static', path='vendor/d3-geo.min.js') }}"></script>
 <script src="{{ url_for('static', path='vendor/topojson-client.min.js') }}"></script>
-<script src="{{ url_for('static', path='js/globus.js') }}?v={{ version }}-g19" defer></script>
+<script src="{{ url_for('static', path='js/globus.js') }}?v={{ version }}-g20" defer></script>

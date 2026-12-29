@@ -52,7 +52,7 @@
   }
 }
 </style>
-<link rel="stylesheet" href="{{ url_for('static', path='css/globus.css') }}?v={{ version }}-g19">
+<link rel="stylesheet" href="{{ url_for('static', path='css/globus.css') }}?v={{ version }}-g20">
 </head>
 <body data-refresh-seconds="{{ refresh_seconds | default(60) }}" data-time-display="{{ observer.time_display }}">
 
@@ -387,7 +387,7 @@ window.addEventListener("pageshow", hideOverlay);
 })();
 </script>
 
-<script src="{{ url_for('static', path='js/motion.js') }}?v={{ version }}-g18"></script>
+<script src="{{ url_for('static', path='js/motion.js') }}?v={{ version }}-g20"></script>
 {% block scripts %}{% endblock %}
 </body>
 </html>

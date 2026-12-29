@@ -1,0 +1,259 @@
+/* OrbitHub Satelliten-Betrieb: Automatik, hoerbare Satelliten und Betriebsarten umschalten.
+ * Mit Automatik ueber /api/rig/live/*, ohne Automatik ueber /api/rig/tracking/start. */
+(function () {
+  "use strict";
+  var $ = function (id) { return document.getElementById(id); };
+  var box = $("sb"); if (!box) { return; }
+  var live = null, track = null, over = null, tx = {}, heardModes = {}, wantSat = null, wantMode = null, busy = false, oops = "", oopsEnd = 0;
+  var satSig = "", modeSig = "", lastNorad, lastTrack = null, first = true;
+
+  function make(tag, cls, text) { var e = document.createElement(tag); if (cls) { e.className = cls; } if (text != null) { e.textContent = text; } return e; }
+  function mhz(hz) { return hz ? (hz / 1e6).toFixed(3).replace(".", ",") : ""; }
+  function pad(n) { return (n < 10 ? "0" : "") + n; }
+  function span(iso) { var s = Math.max(0, Math.round((new Date(iso) - Date.now()) / 1000)), h = Math.floor(s / 3600); return h ? h + ":" + pad(Math.floor(s % 3600 / 60)) + ":" + pad(s % 60) : Math.floor(s / 60) + ":" + pad(s % 60); }
+  function clock(iso) { return new Date(iso).toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" }); }
+  function post(url, body) {
+    return fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body || {}) })
+      .then(function (r) { return r.json().catch(function () { return {}; }).then(function (d) { if (!r.ok) { throw new Error(d.detail || "Fehler " + r.status); } return d; }); });
+  }
+  function fail(msg) { oops = msg; oopsEnd = Date.now() + 8000; wantSat = wantMode = null; load(); }
+  function again() { [300, 1000, 2200].forEach(function (ms) { setTimeout(load, ms); }); }
+  function kind(text, mode, linear) {
+    var x = (text + " " + mode).toLowerCase();
+    if (linear || /linear|transponder/.test(x)) { return "Transponder"; }
+    if (/sstv|ssdv/.test(x)) { return "Bilder (SSTV)"; }
+    if (/aprs|digi/.test(x)) { return "APRS"; }
+    if (/voice|crew|repeater|\bfm$/.test(x) && !/tlm|telemetry|beacon/.test(x)) { return /crew/.test(x) ? "Crew" : "Sprechfunk"; }
+    if (/tlm|telem/.test(x)) { return "Telemetrie"; }
+    if (/beacon|cw/.test(x)) { return "Bake"; }
+    return "Daten";
+  }
+
+  // ---------- Zustand ----------
+  function auto() { return !!(live && live.active); }
+  function current() {
+    if (wantSat && Date.now() < wantSat.end && wantSat.cur) { return wantSat.cur; }
+    if (auto()) { return live.current; }
+    if (!track || !track.active) { return null; }
+    var u = ((over && over.upcoming) || []).filter(function (x) { return String(x.norad_id) === String(track.norad_id); })[0];
+    return { key: String(track.norad_id), norad_id: String(track.norad_id), name: u ? u.satellite : (track.satellite_name || "").split(" (")[0], set: u && u.in_range ? u.next_pass.set : null, variants: [] };
+  }
+  // Hoerbar: mit Automatik laut Server, sonst nach Ueberflugliste
+  function audible() {
+    if (auto()) { return live.visible || []; }
+    var now = Date.now();
+    return ((over && over.upcoming) || []).filter(function (u) { return u.usable && new Date(u.next_pass.rise) <= now && new Date(u.next_pass.set) > now; })
+      .map(function (u) { return { key: String(u.norad_id), name: u.satellite, set: u.next_pass.set, max: u.next_pass.max_el, modes: u.modes }; });
+  }
+  function coming(have) {
+    var now = Date.now();
+    return ((over && over.upcoming) || []).filter(function (u) { return u.usable && new Date(u.next_pass.rise) > now && !have.some(function (h) { return h.key === String(u.norad_id); }); }).slice(0, Math.max(1, 4 - have.length));
+  }
+
+  // ---------- Satelliten ----------
+  function pickSat(v) {
+    var c = current();
+    wantMode = null;
+    if (auto()) {
+      if (v && live.pinned_key === v.key) { return; }
+      wantSat = { key: v ? v.key : "", end: Date.now() + 5000, cur: v ? (c && c.key === v.key ? c : Object.assign({ norad_id: v.key, variants: [] }, v)) : null };
+      post("/api/rig/live/pin", { key: v ? v.key : "" }).then(again).catch(function (e) { fail("Umschalten nicht möglich: " + e.message); });
+    } else {
+      if (c && c.key === v.key) { return; }
+      var m = v.modes.filter(function (x) { return x.downlink_hz && x.status !== "Not Heard"; })[0] || {};
+      wantSat = { key: v.key, end: Date.now() + 5000, cur: { key: v.key, norad_id: v.key, name: v.name, set: v.set, variants: [] } };
+      post("/api/rig/tracking/start", { norad_id: v.key, transponder_uuid: m.transponder_uuid || "", mode_override: m.rig_mode || "" }).then(again).catch(function (e) { fail("Umschalten nicht möglich: " + e.message); });
+    }
+    paint();
+  }
+  function paintSats() {
+    var list = audible(), c = current(), pin = wantSat && Date.now() < wantSat.end ? wantSat.key : (live && live.pinned_key) || "", next = coming(list);
+    var sig = JSON.stringify([auto(), c && c.key, pin, list.map(function (v) { return v.key; }), next.map(function (u) { return u.norad_id; })]), el = $("sb-sats");
+    if (sig !== satSig) {
+      satSig = sig; el.textContent = "";
+      if (auto() && (list.length > 1 || pin)) {
+        var a = make("button", "sb-zeile sb-frei"); a.type = "button"; a.setAttribute("aria-pressed", pin ? "false" : "true");
+        a.appendChild(make("strong", "", "Automatisch")); a.appendChild(make("span", "", "der höchste zuerst"));
+        a.addEventListener("click", function () { pickSat(null); }); el.appendChild(a);
+      }
+      list.forEach(function (v) {
+        var b = make("button", "sb-zeile ist-hoerbar"); b.type = "button"; b.dataset.key = v.key;
+        b.setAttribute("aria-pressed", c && c.key === v.key ? "true" : "false");
+        b.appendChild(make("strong", "", v.name)); b.appendChild(make("span", "sb-hoch")); b.appendChild(make("span", "sb-zeit"));
+        b.addEventListener("click", function () { pickSat(audible().filter(function (x) { return x.key === v.key; })[0] || v); }); el.appendChild(b);
+      });
+      if (!list.length) { el.appendChild(make("p", "sb-leer", "Gerade ist kein gemeldeter Satellit hörbar.")); }
+      next.forEach(function (u) {
+        var d = make("div", "sb-zeile ist-bald"); d.dataset.rise = u.next_pass.rise;
+        d.appendChild(make("strong", "", u.satellite)); d.appendChild(make("span", "sb-hoch", "bis " + Math.round(u.next_pass.max_el) + "°")); d.appendChild(make("span", "sb-zeit")); el.appendChild(d);
+      });
+    }
+    list.forEach(function (v) {
+      var b = el.querySelector('[data-key="' + v.key + '"]'); if (!b) { return; }
+      b.children[1].textContent = v.el != null ? Math.round(v.el) + "°" : "bis " + Math.round(v.max) + "°";
+      b.children[2].textContent = v.set ? "noch " + span(v.set) : "";
+    });
+    el.querySelectorAll("[data-rise]").forEach(function (d) { d.children[2].textContent = "in " + span(d.dataset.rise); });
+    $("sb-anzahl").textContent = list.length ? list.length + " hörbar" : "";
+  }
+
+  // ---------- Betriebsarten ----------
+  function loadTx(n) {
+    if (tx[n]) { return; } tx[n] = [];
+    fetch("/api/rig/transponders?norad_id=" + encodeURIComponent(n)).then(function (r) { return r.json(); }).then(function (d) { tx[n] = d.transponders || []; paint(); }).catch(function () { delete tx[n]; });
+  }
+  function loadHeard(n) {
+    if (heardModes[n]) { return; } heardModes[n] = [];
+    fetch("/api/amsat/modes?norad_id=" + encodeURIComponent(n)).then(function (r) { return r.json(); }).then(function (d) { heardModes[n] = d.modes || []; paint(); }).catch(function () { delete heardModes[n]; });
+  }
+  function choices(c) {
+    var n = c.norad_id, out = [], own = (c.variants || []).filter(function (v) { return v.active && v.key.indexOf("__tx__") === 0; })[0];
+    loadTx(n);
+    if (auto()) {
+      (c.variants || []).forEach(function (v) {
+        if (v.key.indexOf("__tx__") !== 0) { out.push({ id: "v" + v.key, hz: v.downlink_hz, mode: v.rig_mode || "", name: kind(v.description, v.mode, false), heard: true, on: v.active, url: "/api/rig/live/variant", body: { norad_id: n, key: v.key } }); }
+      });
+    } else {
+      loadHeard(n);
+      (heardModes[n] || []).forEach(function (m) {
+        out.push({ id: "t" + m.transponder_uuid + m.rig_mode, hz: m.downlink_hz, mode: m.rig_mode || "", name: kind(m.description, m.mode, false), text: m.description, heard: m.heard, url: "/api/rig/tracking/start", body: { norad_id: n, transponder_uuid: m.transponder_uuid, mode_override: m.rig_mode || "" } });
+      });
+    }
+    (tx[n] || []).forEach(function (t) {
+      var lo = t.downlink_low, hi = t.downlink_high || lo, mid = Math.round((lo + hi) / 2), on = !!own && own.key.indexOf("__tx__:" + t.uuid) === 0;
+      if (!on && (!t.alive || !((lo >= 1e6 && hi <= 2e8) || (lo >= 4e8 && hi <= 47e7)))) { return; }
+      var same = out.filter(function (v) { return v.mode === t.rig_mode && (v.hz === mid || (v.hz >= lo && v.hz <= hi)); })[0];
+      if (same) { if (hi > lo) { same.hz = mid; same.name = "Transponder"; } return; }
+      out.push({ id: "t" + t.uuid + t.rig_mode, hz: mid, mode: t.rig_mode || "", name: kind(t.description, t.mode, hi > lo), text: t.description, on: on,
+        url: auto() ? "/api/rig/live/transponder" : "/api/rig/tracking/start", body: { norad_id: n, transponder_uuid: t.uuid } });
+    });
+    if (!auto() && track) {
+      var hit = out.filter(function (v) { return v.text === track.transponder_description && v.mode === track.rig_mode; })[0] || out.filter(function (v) { return v.text === track.transponder_description; })[0];
+      if (hit) { hit.on = true; }
+    }
+    if (wantMode && Date.now() < wantMode.end && wantMode.norad === n) { out.forEach(function (v) { v.on = v.id === wantMode.id; }); }
+    return out;
+  }
+  function pickMode(v, n) {
+    if (v.on) { return; }
+    wantMode = { id: v.id, norad: n, end: Date.now() + 4000 }; paint();
+    post(v.url, v.body).then(again).catch(function (e) { fail("Betriebsart nicht umgestellt: " + e.message); });
+  }
+  function paintModes() {
+    var c = current(), el = $("sb-modes"), all = c ? choices(c) : [], sig = c ? c.norad_id + JSON.stringify(all.map(function (v) { return [v.id, v.hz, v.name, v.on]; })) : "-" + auto();
+    $("sb-fuer").textContent = c ? c.name : "";
+    if (sig === modeSig) { return; }
+    modeSig = sig; var top = el.scrollTop; el.textContent = "";
+    all.forEach(function (v) {
+      var b = make("button", "sb-zeile sb-qrg"); b.type = "button"; b.setAttribute("aria-pressed", v.on ? "true" : "false");
+      b.appendChild(make("strong", "", mhz(v.hz))); b.appendChild(make("span", "sb-was", v.name + (v.heard ? "" : ", nicht gemeldet"))); b.appendChild(make("span", "sb-art", v.mode));
+      if (v.text) { b.title = v.text; }
+      b.addEventListener("click", function () { pickMode(v, c.norad_id); }); el.appendChild(b);
+    });
+    if (!all.length) { el.appendChild(make("p", "sb-leer", c ? "Frequenzen werden geladen …" : auto() ? "Die Frequenzen erscheinen, sobald ein Satellit hörbar ist." : "Starte die Automatik oder tippe links einen hörbaren Satelliten an.")); }
+    el.scrollTop = top;
+    // passenden Dekoder anbieten
+    var on = all.filter(function (v) { return v.on; })[0], d = $("sb-dekoder"), art = !on ? "" : on.mode.indexOf("CW") === 0 ? "cw" : /SSTV/.test(on.name) ? "sstv" : "";
+    d.hidden = !art; d.dataset.art = art; d.textContent = art === "cw" ? "CW-Dekoder starten" : "SSTV-Dekoder starten";
+  }
+  $("sb-dekoder").addEventListener("click", function () {
+    var art = this.dataset.art, t = $(art + "-toggle"), card = $("ic705-" + art);
+    if (t && !t.classList.contains("is-on")) { t.click(); }
+    if (card) { card.scrollIntoView({ behavior: "smooth", block: "center" }); }
+  });
+
+  // ---------- Kopf ----------
+  function paintHead() {
+    var on = auto(), c = current(), txt, n = live && live.next_up;
+    $("sb-titel").textContent = on ? "Automatik läuft" : "Automatik ist aus";
+    if (!busy) { $("sb-auto").textContent = on ? "Automatik beenden" : "Alle automatisch verfolgen"; }
+    $("sb-auto").setAttribute("aria-pressed", on ? "true" : "false"); box.classList.toggle("ist-an", on);
+    if (oops && Date.now() < oopsEnd) { txt = oops; }
+    else if (on && live.error) { txt = live.error; }
+    else if (c) { txt = (on ? "Verfolgt " : "Von Hand: ") + c.name + (c.set ? ", noch " + span(c.set) : "") + "." + (on && n ? " Danach " + n.name + " um " + clock(n.rise) + "." : ""); }
+    else if (on) { txt = n ? "Als Nächstes " + n.name + " um " + clock(n.rise) + ", in " + span(n.rise) + ". Bis dahin bleibt die Rauschsperre zu." : "Suche den nächsten Überflug …"; }
+    else { txt = "Das Funkgerät folgt dann jedem hörbaren Satelliten und führt den Doppler nach."; }
+    $("sb-satz").textContent = txt;
+  }
+  function paintOthers() {
+    var g = $("ic705-andere"); if (!g) { return; }
+    var c = current(), NS = "http://www.w3.org/2000/svg"; g.textContent = "";
+    audible().forEach(function (v) {
+      if (v.az == null || (c && c.key === v.key)) { return; }
+      var r = 90 * (90 - v.el) / 90, a = v.az * Math.PI / 180, x = 100 + r * Math.sin(a), y = 100 - r * Math.cos(a), d = document.createElementNS(NS, "circle"), t = document.createElementNS(NS, "text");
+      d.setAttribute("cx", x); d.setAttribute("cy", y); d.setAttribute("r", 4); t.setAttribute("x", x); t.setAttribute("y", y - 7); t.textContent = v.name;
+      d.addEventListener("click", function () { pickSat(v); }); g.appendChild(d); g.appendChild(t);
+    });
+  }
+  function paint() { if (!live) { return; } paintHead(); paintSats(); paintModes(); }
+
+  function load() {
+    return fetch("/api/rig/live/status").then(function (r) { return r.json(); }).then(function (d) {
+      live = d.status || {}; track = d.tracking || {};
+      if (wantSat && (Date.now() > wantSat.end || (wantSat.key ? (auto() ? (live.current || {}).key : String(track.norad_id)) === wantSat.key : !live.pinned_key))) { wantSat = null; }
+      var c = current(); window.OrbitSBset = c && c.set ? { norad: String(c.norad_id), set: c.set } : null;
+      document.dispatchEvent(new CustomEvent("ic705-live-status", { detail: d }));
+      if (auto()) { document.body.dataset.liveActive = "1"; } else { delete document.body.dataset.liveActive; }
+      if (live.hours && auto()) { $("ic705-live-hours").value = String(live.hours); }
+      $("ic705-live-hours").disabled = auto();
+      var norad = auto() && live.current ? live.current.norad_id : null;
+      if (!first && norad && norad !== lastNorad) { window.ic705Chime(live.current.name + " hörbar"); }
+      lastNorad = norad; first = false;
+      var key = track.active ? track.norad_id + "|" + track.transponder_description : null;
+      if (key !== lastTrack) { lastTrack = key; document.dispatchEvent(new Event("rig-tracking-changed")); }
+      paint(); paintOthers();
+    }).catch(function () {});
+  }
+  function start(hours) {
+    busy = true; $("sb-auto").textContent = "Wird gestartet …"; wantSat = wantMode = null;
+    return post("/api/rig/live/start", { hours: Number(hours) }).then(function () { busy = false; [200, 1500, 3000].forEach(function (ms) { setTimeout(load, ms); }); })
+      .catch(function (e) { busy = false; fail("Start fehlgeschlagen: " + e.message); });
+  }
+  $("sb-auto").addEventListener("click", function () {
+    if (busy) { return; }
+    if (!auto()) { start($("ic705-live-hours").value); return; }
+    busy = true; this.textContent = "Wird beendet …";
+    post("/api/rig/live/stop").then(function () { busy = false; wantSat = wantMode = null; load(); }).catch(function (e) { busy = false; fail("Beenden fehlgeschlagen: " + e.message); });
+  });
+
+  // Liste "Kommende 120 min": hoerbaren Satelliten umschalten statt die Automatik abzubrechen
+  window.OrbitSB = { take: function (n) { var v = audible().filter(function (x) { return x.key === String(n); })[0]; if (!v) { return false; } pickSat(v); box.scrollIntoView({ behavior: "smooth", block: "start" }); return true; } };
+  document.addEventListener("ic705-overview", function (e) { over = e.detail; paint(); });
+
+  // ---------- Glocke ----------
+  var bellOn = $("ic705-bell-on"), bell = null, titleTimer = null, baseTitle = document.title;
+  try { bellOn.checked = localStorage.getItem("ic705-bell") !== "0"; } catch (e) { bellOn.checked = true; }
+  function audioCtx() {
+    if (!bell) { try { bell = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return null; } }
+    if (bell.state === "suspended") { bell.resume(); }
+    return bell;
+  }
+  document.addEventListener("click", audioCtx);
+  function strike(c, t0, freq, vol) {
+    [[1, 1], [2.76, 0.45], [5.4, 0.2]].forEach(function (p) {
+      var o = c.createOscillator(), g = c.createGain();
+      o.type = "sine"; o.frequency.value = freq * p[0];
+      g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(vol * p[1], t0 + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t0 + 1.8 / p[0] + 0.4);
+      o.connect(g); g.connect(c.destination); o.start(t0); o.stop(t0 + 2.4);
+    });
+  }
+  window.ic705Chime = function (label, force) {
+    if (!force && !bellOn.checked) { return; }
+    var c = audioCtx();
+    if (c) { strike(c, c.currentTime + 0.05, 784, 0.35); strike(c, c.currentTime + 0.37, 1047, 0.32); }
+    if (label) { document.title = label + " – " + baseTitle; clearTimeout(titleTimer); titleTimer = setTimeout(function () { document.title = baseTitle; }, 60000); }
+  };
+  bellOn.addEventListener("change", function () { try { localStorage.setItem("ic705-bell", bellOn.checked ? "1" : "0"); } catch (e) {} });
+  $("ic705-bell-test").addEventListener("click", function () { window.ic705Chime(null, true); });
+  window.addEventListener("focus", function () { document.title = baseTitle; });
+
+  // ---------- Start ----------
+  var q = new URLSearchParams(window.location.search);
+  if (q.get("live") === "1") {
+    var h = q.get("hours") || "24"; q.delete("live"); q.delete("hours");
+    window.history.replaceState(null, "", window.location.pathname + (q.toString() ? "?" + q : ""));
+    start(h);
+  }
+  load(); setInterval(load, 3000); setInterval(paint, 1000);
+  document.addEventListener("visibilitychange", function () { if (!document.hidden) { load(); } });
+})();

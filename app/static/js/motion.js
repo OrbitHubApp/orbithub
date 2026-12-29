@@ -24,17 +24,10 @@
     }
     e.dataset.roll = str; e.setAttribute("role", "text"); e.setAttribute("aria-label", str);
   };
-  /* Taste "Alle verfolgen" am IC-705-Pult bedient die Live-Beobachtung */
-  var key = document.getElementById("ic705-auto"), go = document.getElementById("ic705-live-start"), halt = document.getElementById("ic705-live-stop");
-  if (key && go && halt) {
-    var sync = function () { var on = !halt.hidden; key.classList.toggle("is-active", on); key.setAttribute("aria-pressed", on ? "true" : "false"); key.textContent = on ? "■ Automatik beenden" : "▶ Alle verfolgen"; };
-    key.addEventListener("click", function () { (halt.hidden ? go : halt).click(); });
-    new MutationObserver(sync).observe(halt, { attributes: true, attributeFilter: ["hidden"] }); sync();
-  }
   if (calm.matches) { return; }
   var nav = performance.getEntriesByType("navigation")[0];
   if (nav && nav.type === "reload") { return; }
-  var boxes = document.querySelectorAll(".mission-content :is(.globus-text,.globus-liste,.globus-bild,.himmel>article,.add-source-panel,.source-summary-card,.source-update-panel,.chart-panel,.passes-table-section,.history-panel,.download-table-panel,.tle-source-card,.rig-card,.icom-radio,.icom-menu,.dg-console,.dg-card)");
+  var boxes = document.querySelectorAll(".mission-content :is(.globus-text,.globus-liste,.globus-bild,.himmel>article,.add-source-panel,.source-summary-card,.source-update-panel,.chart-panel,.passes-table-section,.history-panel,.download-table-panel,.tle-source-card,.rig-card,.icom-radio,.sb,.icom-menu,.dg-console,.dg-card)");
   var n = 0, timer = null;
   var io = new IntersectionObserver(function (list) {
     list.forEach(function (x) {

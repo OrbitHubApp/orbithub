@@ -19,6 +19,59 @@ OrbitHub &middot; {{ t('nav.ic705') }}
  data-sat-name="{{ (selected_satellite.name | display_name) if selected_satellite else '' }}"
 {% if next_pass %} data-rise-utc="{{ next_pass.rise_time.isoformat() }}" data-set-utc="{{ next_pass.set_time.isoformat() }}"{% endif %}>
 
+<!-- ============ Automatik, Satellit, Betriebsart, Himmel ============ -->
+<section class="sb" id="sb" aria-label="Satelliten umschalten">
+  <header class="sb-kopf">
+    <div class="sb-stand" aria-live="polite"><h2 id="sb-titel">Automatik</h2><p id="sb-satz">Status wird geladen …</p></div>
+    <button type="button" class="sb-auto" id="sb-auto" aria-pressed="false">Alle automatisch verfolgen</button>
+    <div class="sb-opt">
+      <label><span>Bei AMSAT gehört in</span>
+        <select id="ic705-live-hours"><option value="6">6 h</option><option value="12">12 h</option><option value="24" selected>24 h</option><option value="48">48 h</option></select></label>
+      <label title="Glocke im Browser, sobald ein Satellit hörbar wird"><input type="checkbox" id="ic705-bell-on"> Glocke</label>
+      <button type="button" id="ic705-bell-test" title="Glocke testen, schaltet den Ton im Browser frei">Probe</button>
+    </div>
+  </header>
+  <div class="sb-felder">
+    <div class="sb-feld"><h3>Satellit <span id="sb-anzahl"></span></h3><div class="sb-liste" id="sb-sats" role="group" aria-label="Hörbaren Satelliten wählen"></div></div>
+    <div class="sb-feld"><h3>Betriebsart <span id="sb-fuer"></span></h3><div class="sb-liste" id="sb-modes" role="group" aria-label="Betriebsart und Frequenz wählen"></div>
+      <button type="button" class="sb-dekoder" id="sb-dekoder" hidden></button></div>
+    <div class="sb-feld sb-himmel"><h3>Himmel <span id="ic705-plot-title"></span></h3>
+      <div class="ic705-live-sky" id="ic705-live-sky" hidden></div>
+      <p class="sb-leer" id="ic705-plot-empty" hidden></p>
+      <div id="ic705-plot-wrap" hidden>
+        <div class="ic705-polar-card">
+          <svg class="polarplot" viewBox="0 0 200 200" role="img" aria-label="Polarplot des Überflugs">
+            <circle class="polarplot-horizon" cx="100" cy="100" r="90" />
+            <circle class="polarplot-ring" cx="100" cy="100" r="60" />
+            <circle class="polarplot-ring" cx="100" cy="100" r="30" />
+            <line class="polarplot-axis" x1="100" y1="10" x2="100" y2="190" />
+            <line class="polarplot-axis" x1="10" y1="100" x2="190" y2="100" />
+            {% for segment in horizon_shadow_segments %}
+            <path class="polarplot-shadow" d="{{ segment.d }}" />
+            {% endfor %}
+            <text class="polarplot-direction" x="100" y="7">N</text>
+            <text class="polarplot-direction" x="193" y="104">O</text>
+            <text class="polarplot-direction" x="100" y="199">S</text>
+            <text class="polarplot-direction" x="7" y="104">W</text>
+            <text class="polarplot-elevation" x="104" y="38">30&deg;</text>
+            <text class="polarplot-elevation" x="104" y="68">60&deg;</text>
+            <polyline id="ic705-track" class="polarplot-track" points="" />
+            <circle id="ic705-max" class="ic705-max-dot" cx="100" cy="100" r="3" />
+            <circle id="ic705-rise" class="polarplot-rise" cx="100" cy="100" r="4" />
+            <circle id="ic705-set" class="polarplot-set" cx="100" cy="100" r="4" />
+            <text id="ic705-aos-label" class="polarplot-marker-label" x="100" y="100">AOS</text>
+            <text id="ic705-los-label" class="polarplot-marker-label" x="100" y="100">LOS</text>
+            <g id="ic705-andere"></g>
+            <circle id="ic705-now" class="ic705-now-dot" cx="100" cy="100" r="5" visibility="hidden" />
+            <text id="ic705-now-label" class="ic705-now-label" x="100" y="100" visibility="hidden"></text>
+          </svg>
+        </div>
+        <div class="sb-flug"><div class="ic705-audibility" id="ic705-audibility"></div><dl class="ic705-pass-facts" id="ic705-pass-facts"></dl></div>
+      </div>
+    </div>
+  </div>
+</section>
+
 <!-- ============ Das Funkgeraet ============ -->
 <section class="icom-radio" aria-label="IC-705">
   <div class="icom-radio-top">
@@ -43,7 +96,7 @@ OrbitHub &middot; {{ t('nav.ic705') }}
       <div class="icom-main-row">
         <div class="icom-satblock is-idle" id="icom-satblock">
           <div class="icom-sat-name"><span id="icom-sat-name">Kein Satellit</span><small id="icom-sat-alias"></small></div>
-          <div class="icom-sat-when"><span id="icom-sat-label">wähle einen Satelliten oder starte die Live-Beobachtung</span> <b id="icom-sat-time"></b></div>
+          <div class="icom-sat-when"><span id="icom-sat-label">wähle einen Satelliten oder starte die Automatik</span> <b id="icom-sat-time"></b></div>
           <div class="icom-sat-countdown" id="icom-sat-countdown"></div>
           <div class="icom-sat-info" id="icom-sat-info"></div>
         </div>
@@ -90,7 +143,7 @@ OrbitHub &middot; {{ t('nav.ic705') }}
 
       <div class="icom-scope">
         <div class="icom-scope-bar">
-          <span class="icom-scope-title">SCOPE · NF</span>
+          <span class="icom-scope-title">Spektrum</span>
           <label class="icom-scope-ctl" title="Darstellungsbereich">SPAN
             <select id="ic705-wf-span">
               <option value="3000">3 kHz SSB/CW</option>
@@ -112,8 +165,8 @@ OrbitHub &middot; {{ t('nav.ic705') }}
 
     <div class="icom-keys">
       <div class="icom-keygroup">
-        <div class="icom-keygroup-label">Mode</div>
-        <div class="icom-keygrid rig-mode-quick" id="rig-mode-quick" title="Betriebsart – wirkt sofort, auch während der Live-Beobachtung">
+        <div class="icom-keygroup-label">Empfangsart am Gerät</div>
+        <div class="icom-keygrid rig-mode-quick" id="rig-mode-quick" title="Betriebsart – wirkt sofort, auch bei laufender Automatik">
           <button type="button" class="icom-key rig-mode-btn" data-mode="FM">FM</button>
           <button type="button" class="icom-key rig-mode-btn" data-mode="USB">USB</button>
           <button type="button" class="icom-key rig-mode-btn" data-mode="LSB">LSB</button>
@@ -125,12 +178,12 @@ OrbitHub &middot; {{ t('nav.ic705') }}
       <div class="icom-keygroup">
         <div class="icom-keygroup-label">Doppler</div>
         <div class="icom-keygrid icom-keygrid-2">
-          <button type="button" id="rig-tracking-start" class="icom-key icom-key-go">▶ Doppler an</button>
-          <button type="button" id="rig-tracking-stop" class="icom-key icom-key-stop" disabled>■ Doppler aus</button>
+          <button type="button" id="rig-tracking-start" class="icom-key icom-key-go">▶ An</button>
+          <button type="button" id="rig-tracking-stop" class="icom-key icom-key-stop" disabled>■ Aus</button>
         </div>
       </div>
       <div class="icom-keygroup" id="icom-sql-group">
-        <div class="icom-keygroup-label">SQL · RAUSCHSPERRE <b id="icom-sql-val">--</b></div>
+        <div class="icom-keygroup-label">Rauschsperre <b id="icom-sql-val">--</b></div>
         <input type="range" id="icom-sql-slider" class="icom-sql-slider" min="0" max="1000" step="1" value="0" aria-label="Rauschsperre">
         <div class="icom-keygrid icom-keygrid-4">
           <button type="button" class="icom-key" data-sql="open" title="Rauschsperre ganz offen (Rauschen hörbar)">OFFEN</button>
@@ -141,28 +194,22 @@ OrbitHub &middot; {{ t('nav.ic705') }}
         <div class="icom-sql-hint" id="icom-sql-hint">Links feinfühlig: die ersten Stufen öffnen schon bei leisen Signalen.</div>
       </div>
       <div class="icom-keygroup" id="rig-audio-actions">
-        <div class="icom-keygroup-label">AF OUT</div>
+        <div class="icom-keygroup-label">Ton aus</div>
         <div class="icom-keygrid icom-keygrid-2">
-          <button type="button" id="rig-audio-radio" class="icom-key rig-audio-btn is-active" aria-pressed="true" title="Ton aus dem IC-705-Lautsprecher">SPEAKER</button>
-          <button type="button" id="rig-audio-mac" class="icom-key rig-audio-btn" aria-pressed="false" title="Ton als Stream im Browser (Mac)">MAC</button>
+          <button type="button" id="rig-audio-radio" class="icom-key rig-audio-btn is-active" aria-pressed="true" title="Ton aus dem IC-705-Lautsprecher">Funkgerät</button>
+          <button type="button" id="rig-audio-mac" class="icom-key rig-audio-btn" aria-pressed="false" title="Ton als Stream im Browser (Mac)">Mac</button>
         </div>
       </div>
       <div class="icom-keygroup">
-        <div class="icom-keygroup-label">Scope</div>
+        <div class="icom-keygroup-label">Spektrum</div>
         <div class="icom-keygrid icom-keygrid-1">
-          <button type="button" id="ic705-wf-toggle" class="icom-key">▶ Scope an</button>
+          <button type="button" id="ic705-wf-toggle" class="icom-key">▶ Spektrum an</button>
         </div>
       </div>
       <div class="icom-keygroup">
-        <div class="icom-keygroup-label">Automatik</div>
+        <div class="icom-keygroup-label">Bericht</div>
         <div class="icom-keygrid icom-keygrid-1">
-          <button type="button" id="ic705-auto" class="icom-key" title="Stellt nacheinander jeden hörbaren Satelliten ein. Bei mehreren gleichzeitig wählst du unter Live-Beobachtung um.">▶ Alle verfolgen</button>
-        </div>
-      </div>
-      <div class="icom-keygroup">
-        <div class="icom-keygroup-label">AMSAT</div>
-        <div class="icom-keygrid icom-keygrid-1">
-          <button type="button" id="icom-report-btn" class="icom-key icom-key-amsat" title="Gehört? Bericht für status.amsat.org vorausfüllen – absenden machst du dort selbst">✎ Gehört – melden</button>
+          <button type="button" id="icom-report-btn" class="icom-key icom-key-amsat" title="Gehört? Bericht für status.amsat.org vorausfüllen – absenden machst du dort selbst">Gehört, bei AMSAT melden</button>
         </div>
       </div>
     </div>
@@ -171,10 +218,81 @@ OrbitHub &middot; {{ t('nav.ic705') }}
   <span id="rig-refresh-pause" data-pause-auto-refresh hidden></span>
 </section>
 
-<!-- ============ Bedienung ============ -->
-<section class="icom-panels">
+<!-- ============ Dekoder ============ -->
+<section class="sb-dekoderpaar">
+  <div class="icom-menu" id="ic705-cw">
+    <div class="icom-menu-bar"><span>CW, Baken</span><span class="icom-menu-note" id="cw-state">aus</span></div>
+    <div class="icom-menu-body">
+      <div class="cw-text" id="cw-text" role="log" aria-label="Dekodierter Text"></div>
+      <canvas class="cw-band" id="cw-band" height="44" aria-hidden="true"></canvas>
+      <div class="cw-werte"><span id="cw-ton">– Hz</span><span id="cw-wpm">– WPM</span></div>
+      <div class="cw-tasten">
+        <button type="button" class="icom-key icom-key-go" id="cw-toggle">▶ CW an</button>
+        <button type="button" class="icom-key" id="cw-kopie" disabled>Kopieren</button>
+        <button type="button" class="icom-key" id="cw-datei" disabled>Speichern</button>
+        <button type="button" class="icom-key" id="cw-leeren" disabled>Leeren</button>
+      </div>
+      <label class="icom-btn icom-btn-small sstv-file" title="WAV- oder MP3-Aufnahme einer Bake dekodieren">Aufnahme dekodieren …<input type="file" id="cw-file" accept="audio/*,.wav,.mp3,.ogg,.flac" hidden></label>
+      <p class="icom-hint">Ton und Tempo (8 bis 35 WPM) findet der Dekoder selbst. Am Gerät CW einstellen, Rauschsperre offen, diesen Tab im Vordergrund lassen.</p>
+    </div>
+  </div>
+  <!-- ============ SSTV-Decoder ============ -->
+  <div class="icom-menu" id="ic705-sstv">
+    <div class="icom-menu-bar"><span>SSTV, Bilder</span><span class="icom-menu-note" id="sstv-state">aus</span></div>
+    <div class="icom-menu-body">
+      <div class="sstv-screen" id="sstv-screen">
+        <canvas id="sstv-canvas" width="320" height="256"></canvas>
+        <div class="sstv-overlay" id="sstv-overlay">Dekoder aus. „SSTV an“ hört mit und wartet auf den Anfang eines Bildes.</div>
+      </div>
+      <div class="sstv-meta">
+        <span class="sstv-mode" id="sstv-mode">–</span>
+        <span id="sstv-lines"></span>
+        <span class="sstv-tone" id="sstv-tone" title="Tonfrequenz im Empfänger: Sync 1200 Hz, Schwarz 1500 Hz, Weiß 2300 Hz">– Hz</span>
+      </div>
+      <div class="sstv-bar"><div id="sstv-bar-fill"></div></div>
+      <div class="sstv-tonebar" title="Ton: Sync 1200 · Schwarz 1500 · Leader 1900 · Weiß 2300 Hz"><i style="left:8.33%"></i><i style="left:33.33%"></i><i style="left:66.67%"></i><i style="left:100%"></i><b id="sstv-tone-mark"></b></div>
+      <div class="icom-keygrid sstv-keys">
+        <button type="button" class="icom-key icom-key-go" id="sstv-toggle">▶ SSTV an</button>
+        <button type="button" class="icom-key icom-key-stop" id="sstv-finish" disabled title="Laufendes Bild jetzt abschließen (z. B. wenn der Satellit untergeht)">■ Bild fertig</button>
+        <button type="button" class="icom-key" id="sstv-save" disabled title="Aktuelles bzw. letztes Bild als PNG speichern">💾 Speichern</button>
+      </div>
+      <div class="icom-field">
+        <span class="icom-field-label">Ohne VIS</span>
+        <select id="sstv-force-mode" class="icom-input"></select>
+        <button type="button" class="icom-btn icom-btn-small" id="sstv-force" title="Bild sofort in dieser Betriebsart beginnen – falls der VIS-Code verpasst wurde">Jetzt starten</button>
+      </div>
+      <label class="sstv-check"><input type="checkbox" id="sstv-autosave"> Fertige Bilder automatisch speichern (Download-Ordner)</label>
+      <label class="icom-btn icom-btn-small sstv-file" title="WAV/MP3-Aufnahme eines SSTV-Bildes vom Rechner dekodieren">📂 Aufnahme dekodieren …<input type="file" id="sstv-file" accept="audio/*,.wav,.mp3,.ogg,.flac" hidden></label>
+      <div class="sstv-gallery" id="sstv-gallery"></div>
+      <p class="icom-hint">Erkennt PD, Robot, Martin und Scottie von selbst. Am Gerät FM einstellen, Rauschsperre offen, diesen Tab im Vordergrund lassen.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ Ueberblick: letzte 60 / kommende 120 Minuten ============ -->
+<section class="icom-overview">
+  <div class="icom-menu">
+    <div class="icom-menu-bar"><span>Kommende 120 min</span><span class="icom-menu-note" id="ic705-upcoming-meta"></span></div>
+    <div class="icom-menu-body">
+      <div class="icom-list" id="ic705-upcoming-list"><p class="icom-empty">Lade …</p></div>
+      <p class="icom-hint">📻 stellt den IC-705 ein (Doppler läuft), ✎ füllt den AMSAT-Bericht vor.</p>
+    </div>
+  </div>
+  <div class="icom-menu">
+    <div class="icom-menu-bar"><span>AMSAT Live, 60 min</span><a href="https://status.amsat.org/" target="_blank" rel="noopener">status.amsat.org ↗</a></div>
+    <div class="icom-menu-body">
+      <div class="icom-legend">
+        <span><i class="icom-slot s-heard"></i>aktiv</span><span><i class="icom-slot s-tlm"></i>nur Bake</span>
+        <span><i class="icom-slot s-not_heard"></i>nicht gehört</span><span><i class="icom-slot s-conflict"></i>widersprüchlich</span>
+        <span class="icom-legend-note">je 15 min, links = jetzt</span>
+      </div>
+      <div class="icom-list" id="ic705-recent-list"><p class="icom-empty">Lade …</p></div>
+      <p class="icom-hint" id="ic705-recent-meta"></p>
+    </div>
+  </div>
+
   <div class="icom-menu" id="ic705-satellite-card">
-    <div class="icom-menu-bar"><span>Satellit und Transponder</span><span class="icom-menu-note" id="rig-reachable-note"></span></div>
+    <div class="icom-menu-bar"><span>Von Hand einstellen</span><span class="icom-menu-note" id="rig-reachable-note"></span></div>
     <div class="icom-menu-body">
       <h3 id="rig-sat-title">{{ (selected_satellite.name | display_name) if selected_satellite else 'Kein Satellit gewählt' }}</h3>
       <div class="icom-field">
@@ -225,139 +343,9 @@ OrbitHub &middot; {{ t('nav.ic705') }}
           </datalist>
         </div>
       </div>
-      <div class="rig-amsat-modes" id="rig-amsat-modes" hidden></div>
       <p id="rig-transponder-note" class="icom-hint" hidden></p>
       <p id="rig-mode-note" class="icom-hint rig-mode-note" hidden></p>
       <p class="icom-hint ic705-audio-health" id="ic705-audio-health">Audio-Stream: wird geprüft …</p>
-    </div>
-  </div>
-
-  <section class="icom-menu" id="ic705-live-panel">
-    <div class="icom-menu-bar"><span>Live-Beobachtung</span></div>
-    <div class="icom-menu-body">
-      <div class="ic705-live-head">
-        <h3 id="ic705-live-title">Automatisch mithören</h3>
-        <div class="ic705-live-actions">
-          <select id="ic705-live-hours" class="icom-input" aria-label="Zeitraum der AMSAT-Berichte">
-            <option value="6">gehört in 6 h</option>
-            <option value="12">gehört in 12 h</option>
-            <option value="24" selected>gehört in 24 h</option>
-            <option value="48">gehört in 48 h</option>
-          </select>
-          <button type="button" id="ic705-live-start" class="icom-btn icom-btn-live">🎧 Starten</button>
-          <button type="button" id="ic705-live-stop" class="icom-btn icom-btn-stop" hidden>Beenden</button>
-          <label class="ic705-bell-toggle" title="Glocke im Browser, sobald ein Satellit hörbar wird"><input type="checkbox" id="ic705-bell-on"> 🔔</label>
-          <button type="button" id="ic705-bell-test" class="icom-btn icom-btn-small" title="Glocke testen (schaltet den Ton im Browser frei)">Test</button>
-        </div>
-      </div>
-      <p class="icom-hint" id="ic705-live-intro">
-        Satelliten, die auf AMSAT Live als gehört gemeldet sind, werden automatisch eingestellt, sobald sie über 10°
-        (und über deinem Funk-Horizont) stehen – bei mehreren der höchste.
-      </p>
-      <div class="ic705-live-body" id="ic705-live-body" hidden>
-        <div class="ic705-live-now" id="ic705-live-now"></div>
-        <div class="ic705-live-list" id="ic705-live-list"></div>
-        <p class="icom-hint" id="ic705-live-meta"></p>
-      </div>
-      <p class="rig-control-error" id="ic705-live-error" hidden></p>
-    </div>
-  </section>
-</section>
-
-<!-- ============ Ueberblick: letzte 60 / kommende 120 Minuten ============ -->
-<section class="icom-overview">
-  <div class="icom-col">
-  <div class="icom-menu">
-    <div class="icom-menu-bar"><span>AMSAT Live, 60 min</span><a href="https://status.amsat.org/" target="_blank" rel="noopener">status.amsat.org ↗</a></div>
-    <div class="icom-menu-body">
-      <div class="icom-legend">
-        <span><i class="icom-slot s-heard"></i>aktiv</span><span><i class="icom-slot s-tlm"></i>nur Bake</span>
-        <span><i class="icom-slot s-not_heard"></i>nicht gehört</span><span><i class="icom-slot s-conflict"></i>widersprüchlich</span>
-        <span class="icom-legend-note">je 15 min, links = jetzt</span>
-      </div>
-      <div class="icom-list" id="ic705-recent-list"><p class="icom-empty">Lade …</p></div>
-      <p class="icom-hint" id="ic705-recent-meta"></p>
-    </div>
-  </div>
-
-  <!-- ============ SSTV-Decoder ============ -->
-  <div class="icom-menu" id="ic705-sstv">
-    <div class="icom-menu-bar"><span>SSTV-Decoder</span><span class="icom-menu-note" id="sstv-state">aus</span></div>
-    <div class="icom-menu-body">
-      <div class="sstv-screen" id="sstv-screen">
-        <canvas id="sstv-canvas" width="320" height="256"></canvas>
-        <div class="sstv-overlay" id="sstv-overlay">Decoder aus – „▶ SSTV an“ hört den Audio-Stream des IC-705 ab und wartet auf den VIS-Code eines Bildes.</div>
-      </div>
-      <div class="sstv-meta">
-        <span class="sstv-mode" id="sstv-mode">–</span>
-        <span id="sstv-lines"></span>
-        <span class="sstv-tone" id="sstv-tone" title="Tonfrequenz im Empfänger: Sync 1200 Hz, Schwarz 1500 Hz, Weiß 2300 Hz">– Hz</span>
-      </div>
-      <div class="sstv-bar"><div id="sstv-bar-fill"></div></div>
-      <div class="sstv-tonebar" title="Ton: Sync 1200 · Schwarz 1500 · Leader 1900 · Weiß 2300 Hz"><i style="left:8.33%"></i><i style="left:33.33%"></i><i style="left:66.67%"></i><i style="left:100%"></i><b id="sstv-tone-mark"></b></div>
-      <div class="icom-keygrid sstv-keys">
-        <button type="button" class="icom-key icom-key-go" id="sstv-toggle">▶ SSTV an</button>
-        <button type="button" class="icom-key icom-key-stop" id="sstv-finish" disabled title="Laufendes Bild jetzt abschließen (z. B. wenn der Satellit untergeht)">■ Bild fertig</button>
-        <button type="button" class="icom-key" id="sstv-save" disabled title="Aktuelles bzw. letztes Bild als PNG speichern">💾 Speichern</button>
-      </div>
-      <div class="icom-field">
-        <span class="icom-field-label">Ohne VIS</span>
-        <select id="sstv-force-mode" class="icom-input"></select>
-        <button type="button" class="icom-btn icom-btn-small" id="sstv-force" title="Bild sofort in dieser Betriebsart beginnen – falls der VIS-Code verpasst wurde">Jetzt starten</button>
-      </div>
-      <label class="sstv-check"><input type="checkbox" id="sstv-autosave"> Fertige Bilder automatisch speichern (Download-Ordner)</label>
-      <label class="icom-btn icom-btn-small sstv-file" title="WAV/MP3-Aufnahme eines SSTV-Bildes vom Rechner dekodieren">📂 Aufnahme dekodieren …<input type="file" id="sstv-file" accept="audio/*,.wav,.mp3,.ogg,.flac" hidden></label>
-      <div class="sstv-gallery" id="sstv-gallery"></div>
-      <p class="icom-hint">Erkennt PD 50–290 (ISS: PD 120/180), Robot 36/72, Martin M1/M2, Scottie S1/S2/DX am VIS-Code, Schräglauf wird über die Sync-Impulse korrigiert. Tipp: FM, Rauschsperre offen oder niedrig, Tab im Vordergrund lassen.</p>
-    </div>
-  </div>
-  </div>
-
-  <div class="icom-menu">
-    <div class="icom-menu-bar"><span>Kommende 120 min</span><span class="icom-menu-note" id="ic705-upcoming-meta"></span></div>
-    <div class="icom-menu-body">
-      <div class="icom-list" id="ic705-upcoming-list"><p class="icom-empty">Lade …</p></div>
-      <p class="icom-hint">📻 stellt den IC-705 ein (Doppler läuft), ✎ füllt den AMSAT-Bericht vor.</p>
-    </div>
-  </div>
-
-  <div class="icom-menu">
-    <div class="icom-menu-bar"><span>Polarplot und Hörbarkeit</span>{% if selected_satellite %}<a href="/passes?satellite={{ selected_satellite.norad_id }}">Karte ↗</a>{% endif %}</div>
-    <div class="icom-menu-body">
-      <h3 id="ic705-plot-title">–</h3>
-      <div class="ic705-live-sky" id="ic705-live-sky" hidden></div>
-      <p class="icom-empty" id="ic705-plot-empty" hidden></p>
-      <div id="ic705-plot-wrap" hidden>
-        <div class="ic705-audibility" id="ic705-audibility"></div>
-        <div class="ic705-polar-card">
-          <svg class="polarplot" viewBox="0 0 200 200" role="img" aria-label="Polarplot des Überflugs">
-            <circle class="polarplot-horizon" cx="100" cy="100" r="90" />
-            <circle class="polarplot-ring" cx="100" cy="100" r="60" />
-            <circle class="polarplot-ring" cx="100" cy="100" r="30" />
-            <line class="polarplot-axis" x1="100" y1="10" x2="100" y2="190" />
-            <line class="polarplot-axis" x1="10" y1="100" x2="190" y2="100" />
-            {% for segment in horizon_shadow_segments %}
-            <path class="polarplot-shadow" d="{{ segment.d }}" />
-            {% endfor %}
-            <text class="polarplot-direction" x="100" y="7">N</text>
-            <text class="polarplot-direction" x="193" y="104">O</text>
-            <text class="polarplot-direction" x="100" y="199">S</text>
-            <text class="polarplot-direction" x="7" y="104">W</text>
-            <text class="polarplot-elevation" x="104" y="38">30&deg;</text>
-            <text class="polarplot-elevation" x="104" y="68">60&deg;</text>
-            <polyline id="ic705-track" class="polarplot-track" points="" />
-            <circle id="ic705-max" class="ic705-max-dot" cx="100" cy="100" r="3" />
-            <circle id="ic705-rise" class="polarplot-rise" cx="100" cy="100" r="4" />
-            <circle id="ic705-set" class="polarplot-set" cx="100" cy="100" r="4" />
-            <text id="ic705-aos-label" class="polarplot-marker-label" x="100" y="100">AOS</text>
-            <text id="ic705-los-label" class="polarplot-marker-label" x="100" y="100">LOS</text>
-            <circle id="ic705-now" class="ic705-now-dot" cx="100" cy="100" r="5" visibility="hidden" />
-            <text id="ic705-now-label" class="ic705-now-label" x="100" y="100" visibility="hidden"></text>
-          </svg>
-        </div>
-        <dl class="ic705-pass-facts" id="ic705-pass-facts"></dl>
-        <p class="icom-hint">Schattiert: dein Funk-Horizont. Ringe 30°/60°, Mitte = senkrecht über dir.</p>
-      </div>
     </div>
   </div>
 </section>
@@ -412,356 +400,12 @@ OrbitHub &middot; {{ t('nav.ic705') }}
 </dialog>
 
 {% include "_icom_style.html" %}
-<style>.icom-panels:has(> #ic705-satellite-card) { grid-template-columns: repeat(2, minmax(0, 1fr)); } @media (max-width: 820px) { .icom-panels:has(> #ic705-satellite-card) { grid-template-columns: 1fr; } }</style>
+<link rel="stylesheet" href="{{ url_for('static', path='css/satbetrieb.css') }}?v={{ version }}-sb1">
 
 <style>
 .rig-vfo-offset { margin-left: 10px; font-family: Archivo, "Helvetica Neue", sans-serif; font-variant-numeric: tabular-nums; font-size: 13px; font-weight: 700; color: var(--icom-amber); white-space: nowrap; }
 .rig-vfo-reset { border-color: var(--icom-amber); color: var(--icom-amber); }
-.icom .ic705-alltx { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 0.4em; }
-.icom .ic705-alltx-toggle, .icom .ic705-alltx-btn { padding: 4px 9px; border-radius: 3px; border: 1px solid #146161; background: #092D2D; color: inherit; font: inherit; font-size: 0.85em; cursor: pointer; font-variant-numeric: tabular-nums; }
-.icom .ic705-alltx-toggle { border-style: dashed; color: var(--icom-dim); }
-.icom .ic705-alltx-btn b { color: var(--icom-cyan); }
-.icom .ic705-alltx-btn.is-dead { opacity: 0.55; }
-.icom .ic705-alltx-btn.is-active { border-color: var(--icom-amber); opacity: 1; }
-.icom .ic705-alltx-btn.is-active b { color: var(--icom-amber); }
-.icom .ic705-alltx-btn:hover:not(:disabled), .icom .ic705-alltx-toggle:hover { border-color: var(--icom-amber); }
 </style>
-<script>
-(function () {
-  var panel = document.getElementById("ic705-live-panel");
-  var startBtn = document.getElementById("ic705-live-start");
-  var stopBtn = document.getElementById("ic705-live-stop");
-  var hoursSel = document.getElementById("ic705-live-hours");
-  var body = document.getElementById("ic705-live-body");
-  var nowEl = document.getElementById("ic705-live-now");
-  var listEl = document.getElementById("ic705-live-list");
-  var metaEl = document.getElementById("ic705-live-meta");
-  var errEl = document.getElementById("ic705-live-error");
-  var title = document.getElementById("ic705-live-title");
-  var lastTrackingKey = null;
-  var lastNorad = null, firstRender = true;
-
-  // ---- Glocke: Ton im Browser, wenn ein Satellit hoerbar wird ----------
-  // Browser erlauben Ton erst nach einer Interaktion mit der Seite - jeder
-  // Klick (z. B. auf "Test") schaltet ihn frei.
-  var bellOn = document.getElementById("ic705-bell-on");
-  var bellTest = document.getElementById("ic705-bell-test");
-  var bellCtx = null, titleTimer = null, baseTitle = document.title;
-  try { bellOn.checked = localStorage.getItem("ic705-bell") !== "0"; } catch (e) { bellOn.checked = true; }
-  function audioCtx() {
-    if (!bellCtx) {
-      try { bellCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return null; }
-    }
-    if (bellCtx.state === "suspended") { bellCtx.resume(); }
-    return bellCtx;
-  }
-  document.addEventListener("click", audioCtx);
-  function strike(c, t0, freq, vol) {
-    // Glockenklang: Grundton + unharmonische Obertoene, schnell an, lang aus
-    [[1, 1], [2.76, 0.45], [5.4, 0.2]].forEach(function (p) {
-      var o = c.createOscillator(), g = c.createGain();
-      o.type = "sine";
-      o.frequency.value = freq * p[0];
-      g.gain.setValueAtTime(0.0001, t0);
-      g.gain.exponentialRampToValueAtTime(vol * p[1], t0 + 0.01);
-      g.gain.exponentialRampToValueAtTime(0.0001, t0 + 1.8 / p[0] + 0.4);
-      o.connect(g); g.connect(c.destination);
-      o.start(t0); o.stop(t0 + 2.4);
-    });
-  }
-  window.ic705Chime = function (label, force) {
-    if (!force && !bellOn.checked) { return; }
-    var c = audioCtx();
-    if (c) {
-      var t0 = c.currentTime + 0.05;
-      strike(c, t0, 784, 0.35);         // G5
-      strike(c, t0 + 0.32, 1047, 0.32); // C6
-    }
-    if (label) {
-      document.title = "🔔 " + label + " – " + baseTitle;
-      if (titleTimer) { clearTimeout(titleTimer); }
-      titleTimer = setTimeout(function () { document.title = baseTitle; }, 60000);
-    }
-  };
-  bellOn.addEventListener("change", function () {
-    try { localStorage.setItem("ic705-bell", bellOn.checked ? "1" : "0"); } catch (e) {}
-  });
-  bellTest.addEventListener("click", function () { window.ic705Chime(null, true); });
-  window.addEventListener("focus", function () { document.title = baseTitle; });
-
-  function esc(s) {
-    return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
-      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
-    });
-  }
-  function hhmm(iso) { return new Date(iso).toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" }); }
-  function pad2(n) { return (n < 10 ? "0" : "") + n; }
-  function fmtSpan(sec) {
-    sec = Math.max(0, Math.floor(sec));
-    if (sec < 3600) { return Math.floor(sec / 60) + ":" + pad2(sec % 60) + " min"; }
-    var min = Math.floor(sec / 60);
-    return Math.floor(min / 60) + " h " + pad2(min % 60) + " min";
-  }
-  function untilText(iso) { return "in " + fmtSpan((new Date(iso).getTime() - Date.now()) / 1000); }
-  function remainText(iso) { return "noch " + fmtSpan((new Date(iso).getTime() - Date.now()) / 1000); }
-  function until(iso) { return '<span class="ic705-tick" data-until="' + esc(iso) + '">' + untilText(iso) + "</span>"; }
-  function remain(iso) { return '<span class="ic705-tick" data-remain="' + esc(iso) + '">' + remainText(iso) + "</span>"; }
-  // Countdowns im Panel laufen sekundengenau mit (Status selbst alle 5 s)
-  setInterval(function () {
-    Array.prototype.forEach.call(panel.querySelectorAll(".ic705-tick"), function (el) {
-      el.textContent = el.dataset.until ? untilText(el.dataset.until) : remainText(el.dataset.remain);
-    });
-  }, 1000);
-  function showError(msg) { errEl.hidden = !msg; errEl.textContent = msg || ""; }
-
-  // Mehrere gehoerte Betriebsarten (z. B. ISS: Crew, FM-Repeater, SSTV, Digi)
-  // -> Knoepfe zum schnellen Umschalten, Doppler laeuft automatisch mit
-  function variantButtons(cur) {
-    var list = cur.variants || [];
-    if (list.length < 2) { return ""; }
-    return '<div class="ic705-variants"><span class="ic705-variants-label">Umschalten:</span>' +
-      list.map(function (v) {
-        return '<button type="button" class="ic705-variant-btn' + (v.active ? " is-active" : "") + '"' +
-          ' data-norad="' + esc(cur.norad_id) + '" data-key="' + esc(v.key) + '"' +
-          ' title="' + esc(v.description) + '"' + (v.active ? ' aria-pressed="true"' : "") + ">" +
-          '<b>' + esc(v.mode) + "</b> " + (v.downlink_hz / 1e6).toFixed(3) + " " + esc(v.rig_mode || "") +
-          "</button>";
-      }).join("") + "</div>";
-  }
-  // Alle SatNOGS-Frequenzen des laufenden Satelliten - auch die, die AMSAT
-  // nicht meldet (schnell pruefen, ob er woanders sendet)
-  var allTx = {}, allTxLoading = {}, lastLiveData = null;
-  var allTxOpen = false;
-  try { allTxOpen = localStorage.getItem("ic705-alltx-open") === "1"; } catch (e) {}
-  function txCenter(t) {
-    var lo = t.downlink_low, hi = t.downlink_high;
-    return (hi == null || hi === lo) ? lo : (lo + hi) / 2;
-  }
-  function loadAllTx(norad) {
-    if (allTx[norad] || allTxLoading[norad]) { return; }
-    allTxLoading[norad] = true;
-    fetch("/api/rig/transponders?norad_id=" + encodeURIComponent(norad))
-      .then(function (r) { return r.json(); })
-      .then(function (d) {
-        var seen = {}, list = [];
-        (d.transponders || []).forEach(function (t) {
-          var c = txCenter(t);
-          if (c == null) { return; }
-          // nur, was das IC-705 empfangen kann (bis 200 MHz, 400-470 MHz)
-          if (!((c >= 30e3 && c < 200e6) || (c >= 400e6 && c <= 470e6))) { return; }
-          var k = Math.round(c / 100) + "|" + (t.rig_mode || t.mode);
-          if (seen[k]) { return; }
-          seen[k] = true;
-          t.center = c;
-          list.push(t);
-        });
-        list.sort(function (a, b) { return a.center - b.center; });
-        allTx[norad] = list;
-        if (lastLiveData) { render(lastLiveData); }
-      })
-      .catch(function () { allTx[norad] = []; })
-      .then(function () { allTxLoading[norad] = false; });
-  }
-  function allTxButtons(cur) {
-    var list = allTx[cur.norad_id];
-    if (!list) { loadAllTx(cur.norad_id); return ""; }
-    if (!list.length) { return ""; }
-    var act = (cur.variants || []).filter(function (v) { return v.active; })[0] || null;
-    var actKey = act ? String(act.key) : "";
-    var html = '<div class="ic705-alltx"><button type="button" class="ic705-alltx-toggle" aria-expanded="' + (allTxOpen ? "true" : "false") + '">' +
-      (allTxOpen ? "▾" : "▸") + " Alle Frequenzen dieses Satelliten (" + list.length + ")</button>";
-    if (allTxOpen) {
-      html += list.map(function (t) {
-        var isAct = actKey.indexOf("__tx__:" + t.uuid + ":") === 0 ||
-          (actKey.indexOf("__tx__:") !== 0 && act && Math.abs(act.downlink_hz - t.center) < 50);
-        var kind = t.is_beacon ? "Bake" : "Transponder";
-        return '<button type="button" class="ic705-alltx-btn' + (t.alive ? "" : " is-dead") + (isAct ? " is-active" : "") + '"' +
-          ' data-norad="' + esc(cur.norad_id) + '" data-uuid="' + esc(t.uuid) + '"' +
-          ' title="' + esc(kind + ": " + (t.description || "") + (t.alive ? "" : " (laut SatNOGS nicht aktiv)")) + '">' +
-          "<b>" + (t.center / 1e6).toFixed(3) + "</b> " + esc(t.rig_mode || t.mode || "") +
-          " · " + esc(String(t.description || "").slice(0, 22)) + "</button>";
-      }).join("");
-    }
-    return html + "</div>";
-  }
-  nowEl.addEventListener("click", function (evt) {
-    if (evt.target.closest(".ic705-alltx-toggle")) {
-      allTxOpen = !allTxOpen;
-      try { localStorage.setItem("ic705-alltx-open", allTxOpen ? "1" : "0"); } catch (e) {}
-      if (lastLiveData) { render(lastLiveData); }
-      return;
-    }
-    var btn = evt.target.closest(".ic705-alltx-btn");
-    if (!btn || btn.classList.contains("is-active")) { return; }
-    Array.prototype.forEach.call(nowEl.querySelectorAll(".ic705-alltx-btn"), function (b) {
-      b.classList.toggle("is-active", b === btn);
-      b.disabled = true;
-    });
-    fetch("/api/rig/live/transponder", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ norad_id: btn.dataset.norad, transponder_uuid: btn.dataset.uuid }),
-    })
-      .then(function (r) { return r.json().then(function (d) { if (!r.ok) { throw new Error(d.detail || "Fehler"); } return d; }); })
-      .then(function () { return new Promise(function (res) { setTimeout(res, 1500); }); })
-      .then(load)
-      .catch(function (err) { showError("Umschalten fehlgeschlagen: " + err.message); load(); });
-  });
-  nowEl.addEventListener("click", function (evt) {
-    var btn = evt.target.closest(".ic705-variant-btn");
-    if (!btn || btn.classList.contains("is-active")) { return; }
-    Array.prototype.forEach.call(nowEl.querySelectorAll(".ic705-variant-btn"), function (b) {
-      b.classList.toggle("is-active", b === btn);
-      b.disabled = true;
-    });
-    fetch("/api/rig/live/variant", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ norad_id: btn.dataset.norad, key: btn.dataset.key }),
-    })
-      .then(function (r) { return r.json().then(function (d) { if (!r.ok) { throw new Error(d.detail || "Fehler"); } return d; }); })
-      .then(function () { return new Promise(function (res) { setTimeout(res, 1500); }); })
-      .then(load)
-      .catch(function (err) { showError("Umschalten fehlgeschlagen: " + err.message); load(); });
-  });
-
-  listEl.addEventListener("click", function (evt) {
-    var btn = evt.target.closest(".ic705-live-chip");
-    if (!btn || btn.classList.contains("is-pinned")) { return; }
-    Array.prototype.forEach.call(listEl.querySelectorAll(".ic705-live-chip"), function (b) { b.disabled = true; });
-    fetch("/api/rig/live/pin", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ key: btn.dataset.key || "" }),
-    })
-      .then(function (r) { return r.json().then(function (d) { if (!r.ok) { throw new Error(d.detail || "Fehler"); } return d; }); })
-      .then(function () { return new Promise(function (res) { setTimeout(res, 1500); }); })
-      .then(load)
-      .catch(function (err) { showError("Umschalten fehlgeschlagen: " + err.message); load(); });
-  });
-
-  function render(d) {
-    lastLiveData = d;
-    document.dispatchEvent(new CustomEvent("ic705-live-status", { detail: d }));
-    var s = d.status || {};
-    var active = !!s.active;
-    panel.classList.toggle("is-live", active);
-    if (active) { document.body.dataset.liveActive = "1"; } else { delete document.body.dataset.liveActive; }
-    startBtn.hidden = active;
-    hoursSel.disabled = active;
-    stopBtn.hidden = !active;
-    body.hidden = !active;
-    if (s.hours) { hoursSel.value = String(s.hours); }
-    title.textContent = active ? "Live-Beobachtung läuft" : "Automatisch mithören";
-    if (!active) { showError(null); return; }
-
-    var cur = s.current;
-    if (cur) {
-      nowEl.classList.remove("is-idle");
-      nowEl.innerHTML = '<span class="ic705-live-sat"><span class="ic705-live-dot"></span>' + esc(cur.name) + "</span>" +
-        '<span class="ic705-live-mode">' + esc(cur.mode) + "</span>" +
-        '<span class="ic705-live-figs">' + (cur.downlink_hz / 1e6).toFixed(3) + " MHz " + esc(cur.rig_mode || "") +
-        " · Elevation " + Math.round(cur.el) + "° · Azimut " + Math.round(cur.az) + "°" +
-        (s.pinned_key && s.pinned_key === cur.key ? " · 📌 von Hand" : "") +
-        (cur.set ? " · LOS " + hhmm(cur.set) + " (" + remain(cur.set) + ")" : "") + "</span>" +
-        variantButtons(cur) + allTxButtons(cur);
-    } else {
-      nowEl.classList.add("is-idle");
-      var n = s.next_up;
-      nowEl.innerHTML = n
-        ? '<span class="ic705-live-figs">Gerade ist kein gemeldeter Satellit hörbar. Als Nächstes: <b>' + esc(n.name) + "</b> " +
-          '<span class="ic705-live-mode">' + esc(n.mode) + "</span> um " + hhmm(n.rise) + " (" + until(n.rise) + "), max. " + Math.round(n.max_el) + "°</span>"
-        : '<span class="ic705-live-figs">Gerade ist kein gemeldeter Satellit hörbar – warte auf den nächsten Überflug …</span>';
-    }
-
-    var vis = s.visible || [];
-    // Mehrere gleichzeitig hoerbar: per Klick einen festhalten
-    var pinned = s.pinned_key || null;
-    listEl.innerHTML = (vis.length > 1 || pinned)
-      ? '<span class="ic705-live-list-label">Hörbar – antippen zum Festhalten:</span>' +
-        vis.map(function (v) {
-          var isCur = cur && v.key === cur.key;
-          var isPin = pinned && v.key === pinned;
-          return '<button type="button" class="ic705-live-chip' + (isCur ? " is-current" : "") + (isPin ? " is-pinned" : "") + '"' +
-            ' data-key="' + esc(v.key) + '"' + (isCur ? ' aria-pressed="true"' : "") +
-            ' title="' + (isPin ? "von Hand festgehalten" : "diesen Satelliten festhalten") + '">' +
-            (isPin ? "📌 " : "") + esc(v.name) + " " + esc(v.mode) + " · " + Math.round(v.el) + "°</button>";
-        }).join("") +
-        (pinned ? '<button type="button" class="ic705-live-chip is-auto" data-key="" title="wieder den höchsten automatisch wählen">↺ Automatisch</button>' : "")
-      : "";
-
-    var meta = s.candidates_count + " gemeldete Satelliten mit IC-705-Frequenz (AMSAT Live, gehört in " + s.hours + " h)";
-    if (cur && s.next_up) { meta += " · danach: " + esc(s.next_up.name) + " um " + hhmm(s.next_up.rise) + " (" + until(s.next_up.rise) + ")"; }
-    if (s.switches) { meta += " · " + s.switches + " Wechsel"; }
-    metaEl.innerHTML = meta;
-    var trErr = (d.tracking && d.tracking.active) ? d.tracking.error : null;
-    showError(s.error ? "Live-Beobachtung: " + s.error : trErr);
-
-    // Glocke, sobald die Beobachtung einen (neuen) Satelliten einstellt
-    var curNorad = cur ? cur.norad_id : null;
-    if (!firstRender && curNorad && curNorad !== lastNorad) {
-      window.ic705Chime(cur.name + " hörbar");
-    }
-    lastNorad = curNorad;
-    firstRender = false;
-
-    // Doppler-Panel informieren, wenn die Beobachtung den Satelliten gewechselt hat
-    var tr = d.tracking || {};
-    var key = tr.active ? tr.norad_id + "|" + tr.transponder_description : null;
-    if (key !== lastTrackingKey) {
-      lastTrackingKey = key;
-      document.dispatchEvent(new Event("rig-tracking-changed"));
-    }
-  }
-
-  function load() {
-    return fetch("/api/rig/live/status")
-      .then(function (r) { return r.json(); })
-      .then(render)
-      .catch(function () {});
-  }
-
-  function start(hours) {
-    startBtn.disabled = true;
-    startBtn.textContent = "Wird gestartet …";
-    showError(null);
-    return fetch("/api/rig/live/start", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ hours: Number(hours) }),
-    })
-      .then(function (r) { return r.json().then(function (d) { if (!r.ok) { throw new Error(d.detail || "Fehler"); } return d; }); })
-      .then(function () { return new Promise(function (res) { setTimeout(res, 2500); }); })
-      .then(load)
-      .catch(function (err) { showError("Start fehlgeschlagen: " + err.message); })
-      .then(function () { startBtn.disabled = false; startBtn.textContent = "🎧 Starten"; });
-  }
-
-  startBtn.addEventListener("click", function () { start(hoursSel.value); });
-  stopBtn.addEventListener("click", function () {
-    stopBtn.disabled = true;
-    fetch("/api/rig/live/stop", { method: "POST" })
-      .then(function (r) { return r.json(); })
-      .then(load)
-      .catch(function () {})
-      .then(function () { stopBtn.disabled = false; });
-  });
-
-  // Aufruf vom Knopf auf "AMSAT Live": /ic705?live=1&hours=24
-  var params = new URLSearchParams(window.location.search);
-  if (params.get("live") === "1") {
-    var h = params.get("hours") || "24";
-    params.delete("live");
-    params.delete("hours");
-    var rest = params.toString();
-    window.history.replaceState(null, "", window.location.pathname + (rest ? "?" + rest : ""));
-    start(h);
-  } else {
-    load();
-  }
-  setInterval(load, 5000);
-})();
-</script>
 
 <script>
 (function () {
@@ -1162,7 +806,7 @@ var audioStreamUrl = "http://" + window.location.hostname + ":" + (window.ORBIT_
           startBtn.disabled = false;
           showError(err.name === "AbortError" ? "Server antwortet nicht (System stark ausgelastet) \u2013 bitte kurz warten und erneut versuchen." : err.message);
         })
-        .then(function () { startBtn.textContent = "▶ Doppler an"; });
+        .then(function () { startBtn.textContent = "▶ An"; });
     });
 
     stopBtn.addEventListener("click", function () {
@@ -1176,7 +820,7 @@ var audioStreamUrl = "http://" + window.location.hostname + ":" + (window.ORBIT_
           stopBtn.disabled = false;
           showError(err.name === "AbortError" ? "Server antwortet nicht (System stark ausgelastet) \u2013 bitte kurz warten und erneut versuchen." : "Stoppen fehlgeschlagen \u2013 bitte erneut versuchen.");
         })
-        .then(function () { stopBtn.textContent = "■ Doppler aus"; });
+        .then(function () { stopBtn.textContent = "■ Aus"; });
     });
 
   function setAudioMode(mode) {
@@ -1422,16 +1066,17 @@ var audioStreamUrl = "http://" + window.location.hostname + ":" + (window.ORBIT_
       stop();
       return;
     }
+    toggle.classList.add("is-on");
     resize();
     timer = setInterval(drawRow, 60);
-    toggle.textContent = "■ Scope aus";
+    toggle.textContent = "■ Spektrum aus";
     toggle.classList.add("is-on");
   }
   function stop() {
     if (timer) { clearInterval(timer); timer = null; }
     if (audio) { var a = audio; audio = null; a.pause(); a.removeAttribute("src"); a.load(); }
     analyser = null;
-    toggle.textContent = "▶ Scope an";
+    toggle.textContent = "▶ Spektrum an";
     toggle.classList.remove("is-on");
   }
 
@@ -1512,7 +1157,7 @@ var audioStreamUrl = "http://" + window.location.hostname + ":" + (window.ORBIT_
   setInterval(function () {
     var live = !!document.body.dataset.liveActive;
     var tracking = freqDisplay && freqDisplay.classList.contains("is-live");
-    chipState.textContent = live ? "LIVE AUTO" : tracking ? "DOPPLER" : "MANUELL";
+    chipState.textContent = live ? "AUTOMATIK" : tracking ? "DOPPLER" : "MANUELL";
     chipState.className = "icom-chip " + (live ? "is-live" : tracking ? "is-track" : "");
     var mac = macBtn && macBtn.classList.contains("is-active");
     chipAudio.textContent = mac ? "AF ▸ MAC" : "AF ▸ SPK";
@@ -1550,7 +1195,7 @@ var audioStreamUrl = "http://" + window.location.hostname + ":" + (window.ORBIT_
     var before = liveNext ? liveNext.name + liveNext.rise : "";
     liveNext = (s.active && !s.current && s.next_up) ? s.next_up : null;
     if (liveNext && !tr.active && metaTextEl) {
-      metaTextEl.textContent = "Live-Beobachtung wartet · als Nächstes " + liveNext.name + " (" + liveNext.mode + ") um " +
+      metaTextEl.textContent = "Automatik wartet · als Nächstes " + liveNext.name + " (" + liveNext.mode + ") um " +
         hhmmss(liveNext.rise).slice(0, 5) + " Uhr, max. " + Math.round(liveNext.max_el) + "°";
     }
     if ((liveNext ? liveNext.name + liveNext.rise : "") !== before) { render(); }
@@ -1606,8 +1251,8 @@ var audioStreamUrl = "http://" + window.location.hostname + ":" + (window.ORBIT_
     plotWrap.hidden = !cur;
     plotEmpty.hidden = !!cur;
     if (!cur && liveNext && !sky) {
-      title.textContent = "Als Nächstes: " + liveNext.name;
-      plotEmpty.textContent = "Die Live-Beobachtung stellt " + liveNext.name + " (" + liveNext.mode + ") um " +
+      title.textContent = liveNext.name;
+      plotEmpty.textContent = "Die Automatik stellt " + liveNext.name + " (" + liveNext.mode + ") um " +
         hhmmss(liveNext.rise).slice(0, 5) + " Uhr automatisch ein – max. " + Math.round(liveNext.max_el) + "° Höhe.";
       if (rigPanel) { rigPanel.dataset.riseUtc = liveNext.rise; rigPanel.dataset.setUtc = liveNext.set; }
       shown = { name: liveNext.name, norad: null, rise: liveNext.rise, set: liveNext.set, max_el: liveNext.max_el, mode: liveNext.mode, live: true };
@@ -1616,10 +1261,10 @@ var audioStreamUrl = "http://" + window.location.hostname + ":" + (window.ORBIT_
     }
     shown = null;
     if (!cur) {
-      title.textContent = sky ? sky.name : "Kein Überflug";
+      title.textContent = sky ? sky.name.split(" (")[0] : "";
       plotEmpty.textContent = sky
         ? "Der verfolgte Satellit geht in den nächsten 25 Minuten nicht auf."
-        : "Kein Satellit gewählt oder verfolgt. Wähle oben einen Satelliten oder unter „Kommende 120 Minuten“.";
+        : "Bahn und Position erscheinen, sobald ein Satellit verfolgt wird.";
       return;
     }
     var pts = cur.track;
@@ -1632,7 +1277,7 @@ var audioStreamUrl = "http://" + window.location.hostname + ":" + (window.ORBIT_
     setLabel(aosLabel, first.x, first.y);
     setLabel(losLabel, last.x, last.y);
     var riseAz = azOf(first), setAz = azOf(last);
-    title.textContent = (cur.name || "").split(" (")[0] + " · " + hhmmss(cur.rise).slice(0, 5) + "–" + hhmmss(cur.set).slice(0, 5) + " Uhr";
+    title.textContent = hhmmss(cur.rise).slice(0, 5) + "–" + hhmmss(cur.set).slice(0, 5);
     var r = rate(cur.max_el, riseAz, setAz);
     audibility.className = "ic705-audibility " + r[0];
     audibility.innerHTML = r[1] + "<small>" + r[2] + "</small>";
@@ -1644,9 +1289,11 @@ var audioStreamUrl = "http://" + window.location.hostname + ":" + (window.ORBIT_
       "<dt>Dauer</dt><dd>" + dur + " min, davon " + minutesAbove(pts, 20).toFixed(1) + " min über 20°</dd>";
     // Countdown im Display folgt dem gezeigten Ueberflug
     if (rigPanel) { rigPanel.dataset.riseUtc = cur.rise; rigPanel.dataset.setUtc = cur.set; }
+    // Restzeit wie im Steuerkasten: Ende der Hoerbarkeit, nicht der Sichtbahn bis 0 Grad
+    var ende = window.OrbitSBset && sky && window.OrbitSBset.norad === String(sky.norad_id) ? window.OrbitSBset.set : null;
     shown = {
       name: cur.name, norad: sky ? String(sky.norad_id) : (rigPanel ? rigPanel.dataset.noradId : null),
-      rise: cur.rise, set: cur.set, max_el: cur.max_el, riseAz: riseAz, setAz: setAz, horizon0: !!cur.horizon0,
+      rise: cur.rise, set: ende || cur.set, max_el: cur.max_el, riseAz: riseAz, setAz: setAz, horizon0: !!cur.horizon0,
     };
     tickSat();
     updateNow();
@@ -1675,8 +1322,8 @@ var audioStreamUrl = "http://" + window.location.hostname + ":" + (window.ORBIT_
     if (sky && sky.above_horizon) {
       nowDot.setAttribute("cx", sky.x); nowDot.setAttribute("cy", sky.y);
       nowDot.setAttribute("visibility", "visible");
-      nowLabel.textContent = sky.name.split(" (")[0];
-      nowLabel.setAttribute("x", sky.x); nowLabel.setAttribute("y", sky.y - 8);
+      nowLabel.textContent = window.ic705Alias[sky.norad_id] || sky.name.split(" (")[0];
+      nowLabel.setAttribute("x", Math.max(38, Math.min(162, sky.x))); nowLabel.setAttribute("y", sky.y - 8);
       nowLabel.setAttribute("visibility", "visible");
       return;
     }
@@ -1731,7 +1378,7 @@ var audioStreamUrl = "http://" + window.location.hostname + ":" + (window.ORBIT_
       satBlock.className = "icom-satblock is-idle";
       satName.textContent = (rigPanel && rigPanel.dataset.satName) || "Kein Satellit";
       satAlias.textContent = "";
-      satLabel.textContent = (rigPanel && rigPanel.dataset.noradId) ? "kein Überflug in den nächsten Stunden" : "wähle einen Satelliten oder starte die Live-Beobachtung";
+      satLabel.textContent = (rigPanel && rigPanel.dataset.noradId) ? "kein Überflug in den nächsten Stunden" : "wähle einen Satelliten oder starte die Automatik";
       satTime.textContent = ""; satCount.textContent = ""; satInfo.textContent = "";
       return;
     }
@@ -1758,7 +1405,7 @@ var audioStreamUrl = "http://" + window.location.hostname + ":" + (window.ORBIT_
       var dopplerOn = freqDisplay && freqDisplay.classList.contains("is-live");
       satBlock.className = "icom-satblock is-live" + (dopplerOn ? "" : " is-nodoppler");
       document.getElementById("rig-tracking-start").classList.toggle("is-attention", !dopplerOn);
-      satLabel.textContent = dopplerOn ? "JETZT HÖRBAR · bis" : "IM BEREICH – ABER DOPPLER AUS! ▶ Doppler an drücken · bis";
+      satLabel.textContent = dopplerOn ? "JETZT HÖRBAR · bis" : "IM BEREICH – ABER DOPPLER AUS! Doppler einschalten · bis";
       satTime.textContent = hhmmss(shown.set) + " Uhr";
       satCount.textContent = "noch " + dur(set - now);
     } else {
@@ -1897,6 +1544,7 @@ var audioStreamUrl = "http://" + window.location.hostname + ":" + (window.ORBIT_
       .then(function (r) { return r.json(); })
       .then(function (d) {
         ov = d;
+        document.dispatchEvent(new CustomEvent("ic705-overview", { detail: d }));
         Object.keys(d.norad_names || {}).forEach(function (n) {
           var first = d.norad_names[n][0];
           if (first) { window.ic705Alias[n] = first.name.split("_[")[0].replace(/_/g, " "); }
@@ -2031,6 +1679,7 @@ var audioStreamUrl = "http://" + window.location.hostname + ":" + (window.ORBIT_
     var item = (b.dataset.src === "recent" ? ov.recent : ov.upcoming)[Number(b.dataset.i)];
     if (!item) { return; }
     if (b.dataset.act === "tune") {
+      if (window.OrbitSB && window.OrbitSB.take(item.norad_id)) { return; }
       if (b.dataset.src === "recent") { tune(item.norad_id, item.transponder_uuid, item.rig_mode, item.name); }
       else {
         var m = item.modes.filter(function (x) { return x.downlink_hz && x.status !== "Not Heard"; })[0] || item.modes[0];
@@ -2338,7 +1987,7 @@ var audioStreamUrl = "http://" + window.location.hostname + ":" + (window.ORBIT_
     finishBtn.disabled = true;
     toneEl.textContent = "– Hz"; markEl.style.display = "none";
     setState("aus", "");
-    if (!lastImage) { msg("Decoder aus – „▶ SSTV an“ hört den Audio-Stream des IC-705 ab und wartet auf den VIS-Code eines Bildes."); }
+    if (!lastImage) { msg("Dekoder aus. „SSTV an“ hört mit und wartet auf den Anfang eines Bildes."); }
   }
 
   toggle.addEventListener("click", function () { if (audio) { stop(); } else { start(); } });
@@ -2426,4 +2075,7 @@ var audioStreamUrl = "http://" + window.location.hostname + ":" + (window.ORBIT_
   });
 })();
 </script>
+<script src="{{ url_for('static', path='js/cw.js') }}?v={{ version }}-cw2"></script>
+<script src="{{ url_for('static', path='js/cw-ui.js') }}?v={{ version }}-cw2"></script>
+<script src="{{ url_for('static', path='js/satbetrieb.js') }}?v={{ version }}-sb1"></script>
 {% endblock %}
