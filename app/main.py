@@ -32,7 +32,6 @@ from app.config import (
     SATNOGS_TRANSMITTERS_FILE,
     SATNOGS_TLE_FILE,
     TINYGS_ALIASES_FILE,
-    NEW_SATELLITES_FILE,
     SOURCE_SETTINGS_FILE,
     SOURCE_URLS,
     SPACETRACK_CREDENTIALS_FILE,
@@ -78,10 +77,8 @@ from app.services.tinygs_aliases import (
     load_tinygs_aliases,
 )
 from app.services.tinygs_station_status import tinygs_station_page_url
-from app.services.new_satellites import (
-    load_new_satellites,
-    record_new_satellites,
-)
+from app.services.catalog_id import catalog_id, catalog_number
+from app.services.new_satellites import NEW_SATELLITE_MAX_AGE_DAYS, find_new_satellites
 from app.services.pass_predictor import PassPredictor
 from skyfield.api import EarthSatellite
 
@@ -565,18 +562,6 @@ async def update_tle() -> None:
 
         old_ids = set(old_by_norad)
         new_ids = set(new_by_norad)
-        
-        satnogs_aliases_map = load_satnogs_aliases(SATNOGS_ALIASES_FILE)
-        tinygs_aliases_map = load_tinygs_aliases(TINYGS_ALIASES_FILE)
-        satnogs_launched_map = load_satnogs_launched(SATNOGS_ALIASES_FILE)
-        record_new_satellites(
-            new_ids,
-            new_by_norad,
-            satnogs_aliases_map,
-            tinygs_aliases_map,
-            satnogs_launched_map,
-            NEW_SATELLITES_FILE,
-        )
 
         new_satellites = len(
             new_ids - old_ids
@@ -1152,7 +1137,7 @@ def _default_pass_record(records, favorite_norad_ids):
     (wie auf /ic705), sonst die ISS, sonst der erste Katalog-Eintrag."""
     records_by_norad_id = {record.norad_id: record for record in records}
     for norad_id in favorite_norad_ids:
-        record = records_by_norad_id.get(norad_id.lstrip("0") or norad_id)
+        record = records_by_norad_id.get(catalog_id(norad_id.lstrip("0") or norad_id))
         if record is not None:
             return record
     return records_by_norad_id.get("25544") or records[0]
@@ -1725,8 +1710,16 @@ async def satellites_page(request: Request):
 
 @app.get("/new-satellites")
 async def new_satellites_page(request: Request):
-    entries = load_new_satellites(NEW_SATELLITES_FILE)
-    favorite_norad_ids = load_favorite_norad_ids()
+    await _get_all_tle_records()
+    entries = [
+        entry
+        | {
+            "number": catalog_number(entry["norad_id"]),
+            "receivable": any(_active_rig_receives(d["hz"]) for d in entry["downlinks"]),
+        }
+        for entry in _new_satellites()
+    ]
+    favorite_norad_ids = {catalog_id(norad_id) for norad_id in load_favorite_norad_ids()}
 
     return templates.TemplateResponse(
         name="new_satellites.html",
@@ -1740,6 +1733,7 @@ async def new_satellites_page(request: Request):
                 DASHBOARD_REFRESH_SECONDS
             ),
             "new_satellites": entries,
+            "max_age_days": NEW_SATELLITE_MAX_AGE_DAYS,
             "favorite_norad_ids": favorite_norad_ids,
         },
     )
@@ -1810,7 +1804,7 @@ async def add_favorite_satellite(request: Request) -> dict:
             detail="Keine NORAD-ID angegeben.",
         )
 
-    favorites = add_favorite(norad_id)
+    favorites = add_favorite(catalog_id(norad_id))
     return {"ok": True, "favorites": favorites}
 
 
@@ -2822,7 +2816,7 @@ def _resolve_record(norad_id: str | None, records_by_norad_id: dict):
     if not norad_id:
         return None
     norad_id = str(norad_id).strip()
-    norad_id = norad_id.lstrip("0") or norad_id
+    norad_id = catalog_id(norad_id.lstrip("0") or norad_id)
     record = records_by_norad_id.get(norad_id)
     if record is not None:
         return record
@@ -2848,6 +2842,7 @@ def _transponders_for(norad_id: str | None, all_transponders: dict) -> list:
     diese NORAD-Nummer zeigt (z. B. Marina 98293 -> 69920)."""
     if not norad_id:
         return []
+    norad_id = catalog_id(norad_id)
     result = list(all_transponders.get(norad_id, []))
     for temp_id, real_id in load_satnogs_follow_ids(SATNOGS_ALIASES_FILE).items():
         if real_id == norad_id:
@@ -4426,19 +4421,42 @@ def _nav_satellite_count() -> str:
 templates.env.globals["nav_satellite_count"] = _nav_satellite_count
 
 
+_new_satellites_cache: dict = {"key": None, "value": []}
+
+
+def _new_satellites() -> list:
+    """Neue Satelliten, nur bei geaenderten Datenbestaenden neu berechnet.
+    Nutzt den vorhandenen TLE-Cache und parst nie selbst."""
+    records = _downloads_records_cache.get("value")
+    if not records:
+        return []
+    files = (SATNOGS_ALIASES_FILE, SATNOGS_TRANSMITTERS_FILE, SATNOGS_TLE_FILE, TINYGS_ALIASES_FILE)
+    key = (
+        _downloads_records_cache["mtime"],
+        *(path.stat().st_mtime if path.exists() else 0 for path in files),
+        datetime.now(timezone.utc).date(),
+    )
+    if _new_satellites_cache["key"] != key:
+        by_id = {record.norad_id: record for record in records}
+        transponders = load_transponders(SATNOGS_TRANSMITTERS_FILE)
+        _new_satellites_cache["value"] = find_new_satellites(
+            by_id,
+            load_satnogs_aliases(SATNOGS_ALIASES_FILE),
+            load_tinygs_aliases(TINYGS_ALIASES_FILE),
+            load_satnogs_launched(SATNOGS_ALIASES_FILE),
+            load_satnogs_follow_ids(SATNOGS_ALIASES_FILE),
+            lambda norad_id: _resolve_record(norad_id, by_id),
+            lambda norad_id: _transponders_for(norad_id, transponders),
+        )
+        _new_satellites_cache["key"] = key
+    return _new_satellites_cache["value"]
+
+
 def _nav_new_satellite_count() -> str:
-    """Anzahl der neu erkannten, noch nicht favorisierten Satelliten
-    fuer das Sidebar-Badge."""
-    entries = load_new_satellites(NEW_SATELLITES_FILE)
-    favorite_norad_ids = set(load_favorite_norad_ids())
-    pending = [
-        entry
-        for entry in entries
-        if entry.get("norad_id") not in favorite_norad_ids
-    ]
-    if not pending:
-        return "-"
-    return str(len(pending))
+    """Anzahl der neuen, noch nicht gemerkten Satelliten fuer das Menue."""
+    favorites = {catalog_id(norad_id) for norad_id in load_favorite_norad_ids()}
+    pending = sum(1 for entry in _new_satellites() if entry["norad_id"] not in favorites)
+    return str(pending) if pending else "-"
 
 
 templates.env.globals["nav_new_satellite_count"] = _nav_new_satellite_count

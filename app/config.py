@@ -18,7 +18,6 @@ SATNOGS_ALIASES_FILE = DATA_DIR / "satnogs-aliases.json"
 SATNOGS_TRANSMITTERS_FILE = DATA_DIR / "satnogs-transmitters.json"
 SATNOGS_TLE_FILE = DATA_DIR / "satnogs-tle.json"
 TINYGS_ALIASES_FILE = DATA_DIR / "tinygs-aliases.json"
-NEW_SATELLITES_FILE = DATA_DIR / "new-satellites.json"
 
 DASHBOARD_REFRESH_SECONDS = 60
 

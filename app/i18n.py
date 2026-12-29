@@ -51,7 +51,7 @@ TRANSLATIONS: Dict[str, Dict[str, str]] = {
     "new_satellites.empty_state": {"de": "Aktuell keine neuen, von der Community identifizierten Satelliten.", "en": "No new community-identified satellites at the moment."},
     "new_satellites.datasets_label": {"de": "DATENSÄTZE", "en": "DATASETS"},
     "new_satellites.search_now_heading": {"de": "Neue Satelliten jetzt suchen", "en": "Search for new satellites now"},
-    "new_satellites.search_now_desc": {"de": "Prüft die aktive TLE-Quelle auf neu hinzugekommene Objekte und gleicht sie sofort mit TinyGS- und SatNOGS-Aliasen ab.", "en": "Checks the active TLE source for newly added objects and immediately matches them against TinyGS and SatNOGS aliases."},
+    "new_satellites.search_now_desc": {"de": "Holt den aktuellen Bahndaten-Katalog. Namen und Frequenzen von SatNOGS und TinyGS kommen einmal täglich dazu.", "en": "Fetches the current orbital catalog. Names and frequencies from SatNOGS and TinyGS are added once a day."},
     "new_satellites.update_now_button": {"de": "Jetzt aktualisieren", "en": "Update now"},
     "new_satellites.searching_status": {"de": "Neue Satelliten werden gesucht …", "en": "Searching for new satellites …"},
     "new_satellites.update_failed_default": {"de": "Aktualisierung fehlgeschlagen.", "en": "Update failed."},

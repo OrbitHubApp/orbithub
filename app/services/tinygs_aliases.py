@@ -21,6 +21,8 @@ from typing import Any
 
 import httpx
 
+from app.services.catalog_id import rekey
+
 TINYGS_SUPPORTED_URL = "https://api.tinygs.com/v1/tinygs_supported.txt"
 
 _cache: dict[str, Any] = {"mtime": None, "value": {}}
@@ -51,7 +53,7 @@ def load_tinygs_aliases(path: Path) -> dict[str, str]:
     if _cache["mtime"] == mtime:
         return _cache["value"]
 
-    aliases = _read_cache_file(path)
+    aliases = rekey(_read_cache_file(path))
     _cache["mtime"] = mtime
     _cache["value"] = aliases
     return aliases

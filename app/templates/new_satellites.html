@@ -12,66 +12,49 @@ OrbitHub &middot; {{ t('nav.new_satellites') }}
 
 {% block content %}
 
-<section class="mission-hero">
-<div>
-<div class="eyebrow">{{ t('new_satellites.eyebrow') }}</div>
-
-<h2>{{ t('new_satellites.heading') }}</h2>
-
-<p>
-{{ t('new_satellites.intro') }}
-</p>
-</div>
-
-<div class="hero-online">
-<span class="hero-online-dot"></span>
-<div>
-<strong>{{ new_satellites|length }}</strong>
-<small>{{ t('new_satellites.candidates_label') }}</small>
-</div>
-</div>
+{% set hd = lang() == 'de' %}
+{% set funk = new_satellites|selectattr('downlinks')|list|length %}
+{% set gut = new_satellites|selectattr('receivable')|list|length %}
+<section class="neu-kopf">
+<h2>{{ new_satellites|length }} {{ 'neue Satelliten in den letzten' if hd else 'new satellites in the last' }} {{ max_age_days }} {{ 'Tagen' if hd else 'days' }}</h2>
+<p>{{ 'Kürzlich gestartet, mit Bahndaten und bei SatNOGS oder TinyGS schon bekannt. Neueste Starts stehen oben.' if hd else 'Recently launched, with orbital data and already known to SatNOGS or TinyGS. Latest launches first.' }}</p>
 </section>
 
-<section>
+<section class="g-kasten neu-liste">
+<div class="neu-filter" role="group" aria-label="{{ 'Liste filtern' if hd else 'Filter list' }}">
+<button type="button" data-neu="alle" aria-pressed="true">{{ 'Alle' if hd else 'All' }} {{ new_satellites|length }}</button>
+<button type="button" data-neu="funk" aria-pressed="false">{{ 'Mit Frequenz' if hd else 'With frequency' }} {{ funk }}</button>
+<button type="button" data-neu="gut" aria-pressed="false">{{ 'Mit dem gewählten Funkgerät empfangbar' if hd else 'Receivable with the selected radio' }} {{ gut }}</button>
+</div>
 {% if new_satellites %}
 <div class="table-scroll">
 <table class="mission-table" id="new-satellite-table">
 <thead>
 <tr>
 <th>{{ t('satellites.col_name') }}</th>
+<th>{{ 'Start' if hd else 'Launch' }}</th>
+<th>{{ 'Frequenz' if hd else 'Frequency' }}</th>
 <th>{{ t('satellites.col_norad') }}</th>
 <th>{{ t('new_satellites.col_source') }}</th>
-<th>{{ t('new_satellites.col_first_seen') }}</th>
 <th>{{ t('satellites.col_action') }}</th>
 </tr>
 </thead>
 
 <tbody>
 {% for entry in new_satellites %}
-<tr data-norad="{{ entry.norad_id|lower }}">
-<td>{{ entry.name }}</td>
-<td>{{ entry.norad_id }}</td>
+<tr data-funk="{{ 1 if entry.downlinks else 0 }}" data-gut="{{ 1 if entry.receivable else 0 }}">
+<td class="neu-name"><strong>{{ entry.name }}</strong>{% if '(OBJECT' in entry.catalog_name %}<small>{{ 'im Katalog' if hd else 'catalog' }} {{ entry.catalog_name.rsplit('(', 1)[1]|replace(')', '') }}</small>{% endif %}</td>
+<td class="neu-start">{% if not entry.launch_exact %}{{ 'nach' if hd else 'after' }} {% endif %}{{ entry.launched.strftime('%d.%m.%Y' if hd else '%Y-%m-%d') }}</td>
+<td class="neu-qrg">{% for d in entry.downlinks[:3] %}<span>{{ ('%.3f'|format(d.hz / 1000000))|replace('.', ',' if hd else '.') }} {% if d.mode and d.mode != 'UNKNOWN' %}<small>{{ d.mode }}</small>{% endif %}</span>{% endfor %}{% if entry.downlinks|length > 3 %}<small>+{{ entry.downlinks|length - 3 }}</small>{% endif %}{% if not entry.downlinks %}<small>{{ 'noch keine bekannt' if hd else 'none known yet' }}</small>{% endif %}</td>
+<td>{{ entry.number }}</td>
 <td>{{ entry.source }}</td>
-<td>{{ entry.first_seen_utc[:10] }}</td>
-<td>
+<td class="neu-tasten">
+<a class="source-action-button secondary" href="/passes?satellite={{ entry.norad_id }}">{{ t('new_satellites.view_passes') }}</a>
 {% if entry.norad_id in favorite_norad_ids %}
-<span class="source-action-button secondary" aria-disabled="true">{{ t('new_satellites.in_favorites') }}</span>
+<span>{{ t('new_satellites.in_favorites') }}</span>
 {% else %}
-<button
-type="button"
-class="source-action-button"
-data-add-new-satellite
-data-norad="{{ entry.norad_id }}"
->
-{{ t('new_satellites.favorite_button') }}
-</button>
+<button type="button" class="source-action-button" data-add-new-satellite data-norad="{{ entry.norad_id }}">{{ t('new_satellites.favorite_button') }}</button>
 {% endif %}
-<a
-class="source-action-button secondary"
-href="/passes?satellite={{ entry.norad_id }}"
->
-{{ t('new_satellites.view_passes') }}
-</a>
 </td>
 </tr>
 {% endfor %}
@@ -79,11 +62,35 @@ href="/passes?satellite={{ entry.norad_id }}"
 </table>
 </div>
 {% else %}
-<p class="satellite-empty-block">
-{{ t('new_satellites.empty_state') }}
-</p>
+<p class="neu-leer">{{ t('new_satellites.empty_state') }}</p>
 {% endif %}
 </section>
+<style>
+.neu-kopf{margin:0 0 18px}.neu-kopf h2{margin:0 0 4px;font-size:var(--s4);font-weight:700}.neu-kopf p{margin:0;font-size:var(--s2)}
+body .mission-content .neu-liste{margin:0 0 16px;padding:0;overflow:hidden;border:var(--g-rahmen);border-radius:var(--r);background:var(--g-weiss)}
+.neu-filter{display:flex;flex-wrap:wrap;gap:8px;padding:9px 20px;background:var(--g-tinte)}
+body .neu-filter button{min-height:34px;padding:0 13px;border:1px solid var(--g-mint);border-radius:7px;background:none;color:var(--g-mint);font:600 var(--s1) Archivo,sans-serif;cursor:pointer}
+body .neu-filter button[aria-pressed=true]{background:var(--g-mint);color:var(--g-tinte)}
+body .neu-liste .table-scroll{margin:0;border:0;border-radius:0;overflow-x:auto}
+body .neu-liste .mission-table{width:100%;min-width:0;table-layout:auto;margin:0;border-collapse:collapse}
+body .neu-liste .mission-table :is(th,td){padding:8px 10px;font-size:var(--s2);text-align:left;vertical-align:middle;color:var(--g-tinte)}
+body .neu-liste .mission-table th{font-size:var(--s1)}
+body .neu-liste .mission-table :is(th,td):first-child{padding-left:20px}body .neu-liste .mission-table :is(th,td):last-child{padding-right:20px}
+body .neu-liste .mission-table tbody tr:last-child td{border-bottom:0!important}
+.neu-liste small{font-size:var(--s1);font-weight:400}
+.neu-name strong{font-weight:700}.neu-name small{display:block}
+.neu-start{white-space:nowrap}
+.neu-qrg{min-width:170px;white-space:normal!important}.neu-qrg span{display:inline-block;margin-right:14px;font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
+.neu-tasten{white-space:nowrap}.neu-tasten>*{margin:0 6px 0 0!important}.neu-tasten .source-action-button{min-height:36px;padding:0 11px!important}.neu-tasten>span{font-size:var(--s1)}
+.neu-liste tr[hidden]{display:none}.neu-leer{margin:0;padding:22px 20px}
+</style>
+<script>
+document.querySelector(".neu-filter").addEventListener("click", function (e) {
+  var b = e.target.closest("button"); if (!b) { return; }
+  this.querySelectorAll("button").forEach(function (x) { x.setAttribute("aria-pressed", x === b ? "true" : "false"); });
+  document.querySelectorAll("#new-satellite-table tbody tr").forEach(function (r) { r.hidden = b.dataset.neu !== "alle" && r.dataset[b.dataset.neu] !== "1"; });
+});
+</script>
 
 <section class="source-update-panel">
 <div>
@@ -193,7 +200,7 @@ if (!response.ok) {
 throw new Error("{{ t('new_satellites.request_failed') }}");
 }
 
-button.outerHTML = '<span class="source-action-button secondary" aria-disabled="true">{{ t("new_satellites.in_favorites") }}</span>';
+button.outerHTML = '<span>{{ t("new_satellites.in_favorites") }}</span>';
 } catch (error) {
 button.disabled = false;
 button.textContent = "{{ t('new_satellites.favorite_button') }}";

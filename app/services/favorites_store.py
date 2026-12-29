@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 
+from app.services.catalog_id import catalog_id
 from app.config import DATA_DIR
 
 FAVORITES_FILE = DATA_DIR / "favorites.json"
@@ -26,7 +27,7 @@ def load_favorite_norad_ids() -> list[str]:
     if not isinstance(data, list):
         return list(DEFAULT_FAVORITE_NORAD_IDS)
 
-    return [str(item) for item in data]
+    return list(dict.fromkeys(catalog_id(item) for item in data))
 
 
 def save_favorite_norad_ids(norad_ids: list[str]) -> None:

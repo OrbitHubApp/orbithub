@@ -24,6 +24,7 @@ from typing import Any
 import httpx
 
 from app.models.tle_record import TLERecord
+from app.services.catalog_id import catalog_id, rekey
 
 SATNOGS_TLE_URL = "https://db.satnogs.org/api/tle/?format=json"
 MAX_EPOCH_AGE_DAYS = 30
@@ -86,6 +87,7 @@ def load_satnogs_tles(path: Path) -> dict[str, dict[str, Any]]:
     except (OSError, json.JSONDecodeError):
         tles = {}
     _cache["mtime"] = mtime
+    tles = rekey(tles)
     _cache["value"] = tles
     return tles
 
@@ -94,7 +96,7 @@ def satnogs_record(norad_id: str | None, path: Path) -> TLERecord | None:
     """Ersatz-TLE-Datensatz von SatNOGS, sofern vorhanden und nicht veraltet."""
     if not norad_id:
         return None
-    item = load_satnogs_tles(path).get(str(norad_id))
+    item = load_satnogs_tles(path).get(catalog_id(norad_id))
     if not item:
         return None
     record = TLERecord(name=item["name"], line1=item["line1"], line2=item["line2"])

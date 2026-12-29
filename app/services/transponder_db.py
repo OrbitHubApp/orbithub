@@ -20,6 +20,8 @@ from typing import Any
 
 import httpx
 
+from app.services.catalog_id import rekey
+
 SATNOGS_TRANSMITTERS_URL = "https://db.satnogs.org/api/transmitters/?format=json"
 
 _cache: dict[str, Any] = {"mtime": None, "value": {}}
@@ -114,7 +116,7 @@ def load_transponders(path: Path) -> dict[str, list[dict[str, Any]]]:
     if _cache["mtime"] == mtime:
         return _cache["value"]
 
-    transponders = _read_cache_file(path)
+    transponders = rekey(_read_cache_file(path))
     _cache["mtime"] = mtime
     _cache["value"] = transponders
     return transponders

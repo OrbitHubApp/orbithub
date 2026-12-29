@@ -22,6 +22,8 @@ from typing import Any
 
 import httpx
 
+from app.services.catalog_id import catalog_id, rekey
+
 SATNOGS_SATELLITES_URL = "https://db.satnogs.org/api/satellites/?format=json"
 
 _cache: dict[str, Any] = {"mtime": None, "value": {}}
@@ -52,7 +54,7 @@ def load_satnogs_aliases(path: Path) -> dict[str, str]:
     if _cache["mtime"] == mtime:
         return _cache["value"]
 
-    aliases = _read_cache_file(path)
+    aliases = rekey(_read_cache_file(path))
     _cache["mtime"] = mtime
     _cache["value"] = aliases
     return aliases
@@ -150,7 +152,7 @@ def load_satnogs_launched(path: Path) -> dict[str, str]:
     if _launch_cache["mtime"] == mtime:
         return _launch_cache["value"]
 
-    launched = _read_launch_cache_file(path)
+    launched = rekey(_read_launch_cache_file(path))
     _launch_cache["mtime"] = mtime
     _launch_cache["value"] = launched
     return launched
@@ -185,7 +187,7 @@ def load_satnogs_alt_names(path: Path) -> dict[str, str]:
     if _alt_names_cache["mtime"] == mtime:
         return _alt_names_cache["value"]
 
-    alt_names = _read_alt_names_cache_file(path)
+    alt_names = rekey(_read_alt_names_cache_file(path))
     _alt_names_cache["mtime"] = mtime
     _alt_names_cache["value"] = alt_names
     return alt_names
@@ -235,6 +237,7 @@ def load_satnogs_follow_ids(path: Path) -> dict[str, str]:
     follow_ids = payload.get("follow_ids", {})
     if not isinstance(follow_ids, dict):
         follow_ids = {}
+    follow_ids = {catalog_id(k): catalog_id(v) for k, v in follow_ids.items()}
     _follow_cache["mtime"] = mtime
     _follow_cache["value"] = follow_ids
     return follow_ids
