@@ -1,5 +1,18 @@
 # Changelog
 
+## 4.3.2 „Pluto“ – 29.12.2026
+
+Der Satelliten-Betrieb liest jetzt APRS mit, führt dein Empfangslogbuch und nimmt den Ton auf.
+
+### Satelliten-Betrieb
+- **APRS-Dekoder** (1200 Baud AFSK, zum Beispiel 145,825 MHz) mit Absender, Digipeater-Weg und Inhalt im Klartext, bei Positionen mit Entfernung und Richtung. Pakete an das eigene Rufzeichen sind rot. Liest auch Aufnahmen. Bisher nur mit künstlichen Signalen geprüft.
+- **Mein Logbuch**: „Ins Logbuch“ trägt den laufenden oder zuletzt gehörten Satelliten mit Frequenz, Betriebsart, UTC-Zeit und Höhe ein. Einträge lassen sich mit einer Notiz versehen und löschen.
+- **Tonaufnahme** als MP3 in den Download-Ordner, benannt nach Satellit, Datum und Uhrzeit. Bei einem Satellitenwechsel beginnt eine neue Datei, nach dem Überflug endet die Aufnahme von selbst.
+- Die Liste „Jetzt und demnächst hörbar“ ist aufgebaut wie auf der Übersicht: mit „Zuletzt gehört“, Meldung an AMSAT und Frequenzen. Kommende Satelliten lassen sich antippen, ohne das Funkgerät umzustellen.
+
+### Übersicht
+- Ein Kopfhörer hinter dem Namen zeigt, welche Satelliten in den letzten drei Tagen im eigenen Logbuch stehen, ebenso im Satelliten-Betrieb.
+
 ## 4.3.1 „Pluto“ – 29.12.2026
 
 Die Funkseiten sind jetzt so übersichtlich wie die Übersicht, Umschalten geht sofort, und neue Satelliten werden wieder gefunden.
