@@ -3,7 +3,7 @@
 [🇬🇧 English](README.md) | 🇩🇪 Deutsch
 
 <p align="center">
-  <img src="app/static/img/orbithub-mission-logo.png" alt="OrbitHub Logo" width="360">
+  <img src="docs/orbithub-banner-de.png" alt="OrbitHub: Satellitenüberflüge, Live-Globus und Funkbetrieb für den Amateurfunk" width="100%">
 </p>
 
 Selbst gehostete Webanwendung zur Vorhersage von Satellitenüberflügen für den Einsatz im Amateurfunk. OrbitHub berechnet alle Bahndaten lokal auf eigener Hardware (z. B. einem Raspberry Pi) – ohne dass Beobachtungsstandort oder Nutzungsdaten das eigene Netzwerk verlassen.

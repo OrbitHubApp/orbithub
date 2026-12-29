@@ -3,7 +3,7 @@
 🇬🇧 English | [🇩🇪 Deutsch](README.de.md)
 
 <p align="center">
-  <img src="app/static/img/orbithub-mission-logo.png" alt="OrbitHub Logo" width="360">
+  <img src="docs/orbithub-banner.png" alt="OrbitHub: satellite passes, live globe and radio control for amateur radio" width="100%">
 </p>
 
 Self-hosted web application for predicting satellite passes for amateur radio use. OrbitHub computes all orbital data locally on your own hardware (e.g. a Raspberry Pi) — your observation location and usage data never leave your own network.
