@@ -94,7 +94,6 @@
       b.children[2].textContent = v.set ? "noch " + span(v.set) : "";
     });
     el.querySelectorAll("[data-rise]").forEach(function (d) { d.children[2].textContent = "in " + span(d.dataset.rise); });
-    $("sb-anzahl").textContent = list.length ? list.length + " hörbar" : "";
   }
 
   // ---------- Betriebsarten ----------
@@ -163,17 +162,30 @@
   });
 
   // ---------- Kopf ----------
+  function text(id, t) { var e = $(id); if (e.textContent !== t) { e.textContent = t; } }
+  function digits(t) { if (window.OrbitRoll) { window.OrbitRoll($("sb-zeit"), t); } else { $("sb-zeit").textContent = t; } }
   function paintHead() {
-    var on = auto(), c = current(), txt, n = live && live.next_up;
-    $("sb-titel").textContent = on ? "Automatik läuft" : "Automatik ist aus";
-    if (!busy) { $("sb-auto").textContent = on ? "Automatik beenden" : "Alle automatisch verfolgen"; }
-    $("sb-auto").setAttribute("aria-pressed", on ? "true" : "false"); box.classList.toggle("ist-an", on);
-    if (oops && Date.now() < oopsEnd) { txt = oops; }
-    else if (on && live.error) { txt = live.error; }
-    else if (c) { txt = (on ? "Verfolgt " : "Von Hand: ") + c.name + (c.set ? ", noch " + span(c.set) : "") + "." + (on && n ? " Danach " + n.name + " um " + clock(n.rise) + "." : ""); }
-    else if (on) { txt = n ? "Als Nächstes " + n.name + " um " + clock(n.rise) + ", in " + span(n.rise) + ". Bis dahin bleibt die Rauschsperre zu." : "Suche den nächsten Überflug …"; }
-    else { txt = "Das Funkgerät folgt dann jedem hörbaren Satelliten und führt den Doppler nach."; }
-    $("sb-satz").textContent = txt;
+    var on = auto(), c = current(), n = live && live.next_up, next = coming([])[0], held = $("sb-held");
+    if (!on && next) { n = { name: next.satellite, rise: next.next_pass.rise, set: next.next_pass.set, max_el: next.next_pass.max_el }; }
+    if (!busy) { text("sb-auto", on ? "Automatik beenden" : "Alle automatisch verfolgen"); }
+    $("sb-auto").setAttribute("aria-pressed", on ? "true" : "false"); $("sb-auto").classList.toggle("leise", on);
+    held.classList.toggle("ist-live", !!c); $("icom-report-btn").hidden = !c;
+    if (c) {
+      var v = audible().filter(function (x) { return x.key === c.key; })[0], m = choices(c).filter(function (x) { return x.on; })[0];
+      text("sb-titel", c.name + (c.set ? " ist jetzt zu hören, noch" : " wird verfolgt")); digits(c.set ? span(c.set) : "–");
+      text("sb-satz", c.set ? "Untergang " + clock(c.set) + (v && v.el != null ? ", steht jetzt " + Math.round(v.el) + "°" : "") + "." : "Gerade nicht über dem Funkhorizont.");
+      text("sb-qrg", m ? mhz(m.hz) + " MHz " + m.mode : "");
+    } else if (audible().length) {
+      var h = audible()[0]; held.classList.add("ist-live");
+      text("sb-titel", h.name + " ist jetzt zu hören, noch"); digits(h.set ? span(h.set) : "–");
+      text("sb-satz", on ? "Das Funkgerät wird eingestellt." : "Tippe ihn in der Liste an oder starte die Automatik."); text("sb-qrg", h.modes && h.modes[0] && h.modes[0].downlink_hz ? mhz(h.modes[0].downlink_hz) + " MHz " + (h.modes[0].rig_mode || "") : "");
+    } else if (n) {
+      text("sb-titel", n.name + " ist zu hören in"); digits(span(n.rise));
+      text("sb-satz", "Aufgang " + clock(n.rise) + (n.max_el ? ", höchster Stand " + Math.round(n.max_el) + "°" : "") + (n.set ? ", Untergang " + clock(n.set) : "") + "."); text("sb-qrg", "");
+    } else { text("sb-titel", on ? "Automatik läuft" : "Kein Satellit gewählt"); digits("–"); text("sb-satz", on ? "Suche den nächsten Überflug …" : "In den nächsten zwei Stunden ist nichts gemeldet."); text("sb-qrg", ""); }
+    var lage = oops && Date.now() < oopsEnd ? oops : on && live.error ? live.error : "";
+    text("sb-lage", lage || (on ? "Automatik läuft." + (c ? (n ? " Danach " + n.name + " um " + clock(n.rise) + "." : "") : " Bis dahin bleibt die Rauschsperre zu.") : c ? "Von Hand gewählt, die Automatik ist aus." : "Automatik ist aus."));
+    $("sb-lage").classList.toggle("ist-fehler", !!lage);
   }
   function paintOthers() {
     var g = $("ic705-andere"); if (!g) { return; }
@@ -205,14 +217,14 @@
     }).catch(function () {});
   }
   function start(hours) {
-    busy = true; $("sb-auto").textContent = "Wird gestartet …"; wantSat = wantMode = null;
+    busy = true; $("sb-auto").textContent = "Startet …"; wantSat = wantMode = null;
     return post("/api/rig/live/start", { hours: Number(hours) }).then(function () { busy = false; [200, 1500, 3000].forEach(function (ms) { setTimeout(load, ms); }); })
       .catch(function (e) { busy = false; fail("Start fehlgeschlagen: " + e.message); });
   }
   $("sb-auto").addEventListener("click", function () {
     if (busy) { return; }
     if (!auto()) { start($("ic705-live-hours").value); return; }
-    busy = true; this.textContent = "Wird beendet …";
+    busy = true; this.textContent = "Endet …";
     post("/api/rig/live/stop").then(function () { busy = false; wantSat = wantMode = null; load(); }).catch(function (e) { busy = false; fail("Beenden fehlgeschlagen: " + e.message); });
   });
 

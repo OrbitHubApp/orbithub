@@ -1,86 +1,164 @@
-/* Satelliten-Betrieb: Steuerkasten hell wie die Uebersicht, Funkgeraet darunter dunkel */
-.icom{display:flex;flex-direction:column;gap:20px}
+/* Satelliten-Betrieb: gleiche Sprache wie die Uebersicht. Helle, einzeln gerahmte Boxen auf Mint,
+ * dunkle Titelbaender, Rot = jetzt hoerbar. Dunkel sind nur echte Bildflaechen (Himmel, Dekoder, Spektrum). */
+body .icom{--icom-text:var(--g-tinte);--icom-dim:#24524E;--icom-cyan:var(--g-tinte);--icom-amber:var(--g-tinte);--icom-green:var(--g-tinte);--icom-red:var(--g-tinte);--icom-line:#A9D3C3;color-scheme:light;color:var(--g-tinte);display:flex;flex-direction:column;gap:16px}
 .icom>*{margin:0!important}
-.sb{color-scheme:light;color:var(--g-tinte);background:var(--g-weiss);border:var(--g-rahmen);border-radius:var(--r);overflow:hidden}
-.sb-kopf{display:flex;flex-wrap:wrap;align-items:center;gap:10px 20px;padding:14px 20px;background:var(--g-hell);border-bottom:var(--g-rahmen)}
-.sb-stand{flex:1 1 280px;min-width:0}
-.sb-kopf h2{margin:0;font-size:var(--s4)!important;font-weight:800;font-stretch:87%;line-height:1.15}
-.sb-kopf p{margin:3px 0 0;font-size:var(--s2);line-height:1.4;font-variant-numeric:tabular-nums}
-body .sb .sb-auto{min-height:48px;padding:0 22px;border:var(--g-rahmen);border-radius:var(--rk);background:var(--g-tinte);color:var(--g-mint);font-size:var(--s3);font-weight:700;cursor:pointer;transition:background-color .2s,color .2s}
-body .sb .sb-auto:hover{background:var(--g-petrol)}
-body .sb .sb-auto[aria-pressed=true]{background:var(--g-weiss);color:var(--g-tinte)}
-.sb-opt{display:flex;flex-wrap:wrap;align-items:center;gap:6px 16px;font-size:var(--s1)}
+.sb{display:grid;grid-template-columns:350px minmax(0,1fr);gap:16px;align-items:stretch}
+.sb-links{display:flex;flex-direction:column;gap:16px;min-width:0}
+.sb-rechts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:auto 1fr;gap:16px;min-width:0}
+.sb-rechts>.icom-radio{grid-column:1/-1;margin:0}
+.sb [hidden]{display:none!important}
+/* Boxen */
+.sb-box{display:flex;flex-direction:column;box-sizing:border-box;min-width:0;border:var(--g-rahmen);border-radius:var(--r);background:var(--g-weiss);overflow:hidden}
+.sb-box h3,body .icom .icom-menu-bar,body .icom .icom-radio-top{display:flex;justify-content:space-between;align-items:center;gap:12px;box-sizing:border-box;min-height:44px;margin:0;padding:6px 20px!important;background:var(--g-tinte)!important;color:var(--g-mint);font-size:var(--s3)!important;font-weight:700;line-height:1.3}
+body .mission-content .sb-box h3 span{overflow:hidden;color:var(--g-mint);font-size:var(--s2);font-weight:500;text-overflow:ellipsis;white-space:nowrap}
+/* Countdown-Kasten */
+.sb-held .globus-knopf{cursor:pointer}
+body .mission-content .sb-held #sb-auto.leise{background:#fff;color:var(--g-tinte)}
+.sb-held .sb-lage{margin-top:14px;padding-top:10px;border-top:1px solid var(--g-tinte)}
+.sb-held .sb-lage.ist-fehler{font-weight:700}
+/* Listen */
+.sb-hoerbar{flex:1 1 auto;min-height:300px}
+.sb-liste{flex:1 1 0;min-height:0;overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--g-tinte) transparent}
+body .sb .sb-zeile{position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto 84px;align-items:center;gap:10px;box-sizing:border-box;width:100%;min-height:45px;margin:0;padding:0 20px;border:0;border-bottom:1px solid #A9D3C3;border-radius:0;background:none;color:var(--g-tinte);font-size:var(--s2);text-align:left;font-variant-numeric:tabular-nums}
+body .sb button.sb-zeile{cursor:pointer;transition:background-color .2s,padding-left .22s cubic-bezier(.2,.8,.2,1)}
+body .sb button.sb-zeile:hover{background:var(--g-hell);padding-left:26px;transform:none!important}
+.sb-zeile::before{content:"";position:absolute;left:0;top:0;bottom:0;width:8px;background:var(--g-tinte);transform:scaleY(0);transition:transform .25s cubic-bezier(.2,.8,.2,1)}
+.sb-zeile[aria-pressed=true]::before{transform:scaleY(1)}
+.sb-zeile strong{overflow:hidden;font-weight:700;text-overflow:ellipsis;white-space:nowrap}
+.sb-zeile span:last-child{text-align:right;font-weight:600}
+body .sb .sb-zeile.ist-hoerbar{min-height:50px;background:var(--g-rot)}
+.sb-zeile.ist-hoerbar strong{font-size:var(--s3)}
+body .sb button.sb-zeile.ist-hoerbar:hover{background:#FF6D56}
+body .sb .sb-zeile.sb-frei{grid-template-columns:minmax(0,1fr) auto;background:var(--g-hell)}
+.sb-zeile.sb-frei span{font-weight:500}
+.sb-zeile.ist-bald span:last-child{font-weight:600}
+.sb-rechts .sb-box{min-height:330px}
+body .sb .sb-zeile.sb-qrg{grid-template-columns:auto minmax(0,1fr) auto;gap:14px;min-height:54px}
+.sb-zeile.sb-qrg strong{font-size:var(--s4);font-weight:800;font-stretch:75%}
+body .sb .sb-zeile.sb-qrg[aria-pressed=true]{background:var(--g-rot)}
+.sb-was{overflow:hidden;line-height:1.25}
+.sb-leer{margin:0;padding:14px 20px;border-bottom:1px solid #A9D3C3;font-size:var(--s2);line-height:1.45}
+.sb-rechts .sb-leer{border:0}
+body .sb .sb-dekoder{margin:12px 20px 16px;min-height:42px;border:var(--g-rahmen);border-radius:var(--rk);background:var(--g-tinte);color:var(--g-mint);font-size:var(--s2);font-weight:700;cursor:pointer}
+body .sb .sb-dekoder:hover{background:var(--g-petrol)}
+.sb-opt{display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;padding:8px 20px;border-top:var(--g-rahmen);background:var(--g-hell);font-size:var(--s1)}
 .sb-opt label{display:flex;align-items:center;gap:7px;min-height:36px;cursor:pointer}
 body .mission-content .sb-opt label>span{font-size:var(--s1)}
-body .mission-content .sb-opt select{min-height:34px;padding:0 8px;font-size:var(--s1)}
-body .sb .sb-opt button{min-height:34px;padding:0 12px;border:var(--g-rahmen);border-radius:var(--rk);background:var(--g-weiss);color:var(--g-tinte);font-size:var(--s1);font-weight:600;cursor:pointer}
-body .mission-content .sb-opt input[type=checkbox]{width:17px;height:17px;margin:0;accent-color:var(--g-tinte)!important}
-.sb-felder{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.12fr) minmax(0,1fr)}
-.sb-feld{display:flex;flex-direction:column;min-width:0;min-height:340px}
-.sb-feld+.sb-feld{border-left:var(--g-rahmen)}
-.sb-feld h3{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin:0;padding:10px 18px;border-bottom:1px solid #A9D3C3;font-size:var(--s3)!important;font-weight:700}
-body .mission-content .sb-feld h3 span{overflow:hidden;font-size:var(--s2);font-weight:500;text-overflow:ellipsis;white-space:nowrap}
-.sb-liste{flex:1 1 0;overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--g-tinte) transparent}
-body .sb .sb-zeile{display:grid;grid-template-columns:minmax(0,1fr) auto 86px;align-items:center;gap:10px;box-sizing:border-box;width:100%;min-height:50px;margin:0;padding:0 18px;border:0;border-bottom:1px solid #A9D3C3;border-radius:0;background:none;color:var(--g-tinte);font-size:var(--s2);text-align:left;font-variant-numeric:tabular-nums}
-body .sb button.sb-zeile{cursor:pointer;transition:background-color .18s,color .18s}
-body .sb button.sb-zeile:hover{background:var(--g-hell)}
-.sb-zeile strong{overflow:hidden;font-size:var(--s3);font-weight:700;text-overflow:ellipsis;white-space:nowrap}
-.sb-zeile span:last-child{text-align:right;font-weight:600}
-body .sb .sb-zeile.ist-hoerbar{background:var(--g-rot)}
-body .sb button.sb-zeile.ist-hoerbar:hover{background:#FF6D56}
-body .sb .sb-zeile[aria-pressed=true],body .sb button.sb-zeile[aria-pressed=true]:hover{background:var(--g-tinte);color:var(--g-mint)}
-body .sb .sb-zeile.sb-frei{grid-template-columns:minmax(0,1fr) auto;min-height:42px}
-.sb-zeile.sb-frei strong{font-size:var(--s2)}.sb-zeile.sb-frei span{font-weight:500}
-body .sb .sb-zeile.ist-bald{min-height:40px}.sb-zeile.ist-bald strong{font-size:var(--s2);font-weight:600}.sb-zeile.ist-bald span:last-child{font-weight:500}
-body .sb .sb-zeile.sb-qrg{grid-template-columns:auto minmax(0,1fr) auto}
-.sb-zeile.sb-qrg strong{font-size:var(--s4);font-weight:800;font-stretch:75%}
-.sb-was{overflow:hidden;line-height:1.25}
-.sb-leer{margin:0;padding:14px 18px;font-size:var(--s2);line-height:1.45}
-body .sb .sb-dekoder{margin:10px 18px 14px;min-height:42px;border:var(--g-rahmen);border-radius:var(--rk);background:var(--g-weiss);color:var(--g-tinte);font-size:var(--s2);font-weight:700;cursor:pointer}
-body .sb .sb-dekoder:hover{background:var(--g-hell)}
-.sb [hidden]{display:none!important}
+body .mission-content .sb-opt select{min-height:34px;padding:0 6px;font-size:var(--s1)}
+body .sb .sb-opt button{min-height:34px;padding:0 12px;border:var(--g-rahmen);border-radius:var(--rk);background:#fff;color:var(--g-tinte);font-size:var(--s1);font-weight:600;cursor:pointer}
+body .mission-content .icom input[type=checkbox]{width:17px;height:17px;margin:0;accent-color:var(--g-tinte)!important}
 /* Himmel */
 .sb-himmel .ic705-live-sky{display:none}
-.sb-himmel #ic705-plot-wrap{padding:8px 18px 14px}
+.sb-himmel #ic705-plot-wrap{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:14px;align-items:center;flex:1;padding:12px 20px 14px}
 .icom .sb .ic705-polar-card{padding:0}
-.icom .sb .ic705-polar-card svg{max-width:226px;overflow:visible}
+.icom .sb .ic705-polar-card svg{max-width:250px;overflow:visible}
 .sb .polarplot-direction{fill:var(--g-tinte)}
 .icom .sb .ic705-now-dot{fill:var(--g-rot);stroke:#fff;stroke-width:2;filter:none}
 .icom .sb .ic705-now-label,.sb #ic705-andere text{fill:#fff;stroke:var(--g-petrol);stroke-width:3px;paint-order:stroke;font-size:10px;font-weight:700;text-anchor:middle}
 .sb #ic705-andere circle{fill:#fff;stroke:var(--g-tinte);cursor:pointer}
 .icom .sb .ic705-max-dot{fill:var(--g-mint)}
-.icom .sb .ic705-audibility{margin:6px 0 4px;padding:0;border:0;background:none;color:var(--g-tinte)!important;font-size:var(--s2)}
+.icom .sb .ic705-audibility{margin:0 0 8px;padding:0;border:0;background:none;color:var(--g-tinte)!important;font-size:var(--s2);font-weight:700;line-height:1.35}
 .icom .sb .ic705-audibility small{display:none}
-.icom .sb .ic705-pass-facts{margin:0;gap:1px 12px}
+.icom .sb .ic705-pass-facts{display:block;margin:0;font-size:var(--s1)}
 .icom .sb .ic705-pass-facts dt{color:#24524E}
-/* Funkgeraet: Anzeige oben, Tasten als Leiste darunter */
-.icom .icom-radio-face{grid-template-columns:minmax(0,1fr)}
-.icom .icom-tag{display:none}
+.icom .sb .ic705-pass-facts dd{margin:0 0 5px;font-weight:600}
+/* Funkgeraet */
+body .icom .icom-radio{display:flex;flex-direction:column;padding:0!important;background:var(--g-weiss)!important;overflow:hidden}
+.icom .icom-model{color:var(--g-mint);font-size:var(--s3)}
+.icom .icom-pwr{color:var(--g-mint);font-size:var(--s1)}
+.icom .icom-pwr .ic705-dot{background:#5E978D}.icom .icom-pwr .ic705-dot.is-ok{background:#63DB77;box-shadow:none}.icom .icom-pwr .ic705-dot.is-bad{background:var(--g-rot);box-shadow:none}
+body .icom .rig-reconnect{margin:0;padding:4px 12px;border:1px solid var(--g-mint);border-radius:7px;background:none;color:var(--g-mint)}
+.icom .rig-reconnect-msg{color:var(--g-mint)}
+.icom .icom-radio-face{display:flex;flex:1;flex-direction:column;gap:0}
+body .icom .icom-screen{padding:14px 20px 16px!important;border-bottom:var(--g-rahmen)!important;border-radius:0!important;background:var(--g-hell)!important;color:var(--g-tinte);transition:background-color .4s}
+body .icom .icom-screen:has(.rig-freq-display.is-live){--icom-line:var(--g-tinte);--icom-dim:var(--g-tinte);background:var(--g-rot)!important}
+.icom .icom-statusbar{padding:0;border:0}
+body .icom .icom-chip{padding:2px 9px;border:1.5px solid var(--g-tinte);background:none;color:var(--g-tinte)}
+body .icom .icom-chip-mode,body .icom .icom-chip.is-live,body .icom .icom-chip-sql.is-open{background:var(--g-tinte);color:var(--g-mint)}
+.icom .icom-satblock{display:none}
+.icom .icom-main-row{align-items:center;padding-top:4px}
+.icom .icom-freqblock{display:flex;flex-wrap:wrap;flex:1;align-items:baseline;justify-content:space-between;gap:0 20px;margin:0}
+.icom .icom-main-freq{justify-content:flex-start;padding:6px 0 0}
+body .icom .ic705-radio-freq{color:var(--g-tinte)!important;font-size:clamp(56px,6.6vw,104px)!important}
+.icom .ic705-radio-unit{color:var(--g-tinte);font-size:var(--s3);font-weight:600}
+.icom .ic705-radio-lcd.is-offline .ic705-radio-freq{color:#24524E!important}
+.icom .ic705-radio-meta{padding:0}
+.icom .icom-meter{padding:8px 0 6px}
+.icom .icom-meter-fill{background:var(--g-tinte)!important}
+.icom .icom-meter-scale{border-top:1.5px solid var(--g-tinte);color:var(--g-tinte)}
+.icom .icom-meter-scale span.is-plus,.icom .icom-meter-val{color:var(--g-tinte)}
+.icom .rig-freq-display{padding:9px 0 0;border-bottom:0}
+.icom .rig-freq-live-dot{background:#5E978D}.icom .rig-freq-display.is-live .rig-freq-live-dot{background:#fff;box-shadow:none}
+.icom .icom-sub-head{font-size:var(--s2)}
+.icom .icom-sub-label{opacity:1;text-transform:none}
+.icom .icom-sub-value,.icom .rig-freq-display.is-live :is(.icom-sub-rx,.icom-sub-tx) .icom-sub-value{color:var(--g-tinte)}
 .icom .icom-radio-face:has(#ic705-wf-toggle:not(.is-on)) .icom-scope{display:none}
-.icom .rig-freq-display{border-bottom:0;padding-bottom:0}
-body .icom .icom-keys{display:grid;grid-template-columns:1.25fr 1.1fr 1fr;gap:14px 24px!important}
+.icom .icom-scope{margin:12px 0 0;padding:10px 12px 12px;border-radius:var(--rk);background:var(--g-tinte);--icom-dim:#BEE0D2;color:var(--g-mint)}
+.icom .icom-scope-title,.icom .icom-scope-help{color:var(--g-mint)}
+.icom .rig-control-error{color:var(--g-tinte);font-weight:700}
+/* Tasten */
+body .icom .icom-keys{display:grid;grid-template-columns:1.25fr 1.1fr 1fr;gap:14px 24px!important;padding:14px 20px 18px}
 body .icom .icom-keys>*{margin:0;padding:0;border:0}
 body .icom .icom-keygrid.icom-keygrid-4{grid-template-columns:1.4fr .8fr .8fr 1.2fr}
-.icom .icom-keygroup-label{margin:0 0 6px}
-.icom .icom-el{white-space:nowrap}
+.icom .icom-keygroup-label{margin:0 0 6px;color:var(--g-tinte);font-weight:600}
+body .icom .icom-key,body .icom .icom-btn{min-height:38px;padding:0 10px;border:var(--g-rahmen)!important;border-radius:var(--rk)!important;background:#fff!important;color:var(--g-tinte)!important;font-size:var(--s2)!important;font-weight:600!important}
+body .icom :is(.icom-key,.icom-btn):hover:not(:disabled){background:var(--g-hell)!important}
+body .icom :is(.icom-key.is-active,.icom-key.is-on,.icom-key-go:not(:disabled,#rig-tracking-start)),body .icom .icom-btn.is-active{background:var(--g-tinte)!important;color:var(--g-mint)!important}
+body .icom .icom-key:disabled{opacity:.42}
+body .icom #rig-tracking-start:disabled{opacity:1;background:var(--g-tinte)!important;color:var(--g-mint)!important}
+.icom .icom-sql-hint{color:#24524E}
+body .mission-content .icom input[type=range]{accent-color:var(--g-tinte)}
+/* Dekoder und Listen unten */
+body .icom .icom-menu{background:var(--g-weiss)!important;color:var(--g-tinte)}
 .icom .icom-menu-bar>span:first-child{white-space:nowrap}
-.icom .icom-menu-bar .icom-menu-note{overflow:hidden;text-overflow:ellipsis}
-/* Dekoder */
-.sb-dekoderpaar{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+body .icom .icom-menu-bar :is(.icom-menu-note,a){overflow:hidden;color:var(--g-mint);font-weight:500;text-overflow:ellipsis}
+.icom .icom-menu-body{padding:16px 20px 18px}
+.sb-dekoderpaar{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.icom .icom-overview{gap:16px}
 .sb-dekoderpaar>.icom-menu{display:flex;flex-direction:column}
 .sb-dekoderpaar .icom-menu-body{display:flex;flex:1;flex-direction:column;align-items:stretch}
-.sb-dekoderpaar .sstv-file{align-self:flex-start;display:inline-flex;align-items:center;margin-top:10px}
-.cw-text{flex:1 1 260px;min-height:220px;max-height:420px;overflow-y:auto;padding:12px 14px;border-radius:var(--rk);background:var(--g-tinte);font-size:var(--s3);line-height:1.45;scrollbar-width:thin;scrollbar-color:var(--g-mint) transparent}
+.sb-dekoderpaar .sstv-file{align-self:flex-start;display:inline-flex;align-items:center;margin-top:10px;cursor:pointer}
+.sb-dekoderpaar .sstv-overlay{color:#BEE0D2;font-size:var(--s2)}
+.icom .sstv-bar{background:var(--g-hell)}
+.cw-text{flex:1 1 260px;min-height:220px;max-height:460px;overflow-y:auto;padding:12px 14px;border-radius:var(--rk);background:var(--g-petrol);color:var(--g-weiss);font-size:var(--s3);line-height:1.45;scrollbar-width:thin;scrollbar-color:var(--g-mint) transparent}
 .cw-text p{display:grid;grid-template-columns:74px minmax(0,1fr);gap:10px;margin:0 0 6px;overflow-wrap:anywhere}
 .cw-text .cw-zeit{color:#BEE0D2;font-size:var(--s1);line-height:26px}
 .cw-text .cw-inhalt{font-weight:600}
 .cw-text .cw-lauf .cw-inhalt{color:var(--g-mint)}
 .cw-text .cw-lauf .cw-inhalt::after{content:"";display:inline-block;width:9px;height:17px;margin-left:5px;background:var(--g-mint);vertical-align:-2px;animation:icom-blink 1s steps(2) infinite}
 .cw-text .cw-leer{display:block;color:#BEE0D2;font-size:var(--s2)}
-.cw-band{display:block;width:100%;height:44px;margin-top:10px;border-radius:var(--rk);background:var(--g-tinte)}
+.cw-band{display:block;width:100%;height:44px;margin-top:10px;border-radius:var(--rk);background:var(--g-petrol)}
 .cw-werte{display:flex;justify-content:space-between;margin:6px 2px 10px;font-size:var(--s2);font-weight:600}
-.cw-tasten{display:grid;grid-template-columns:1.3fr 1fr 1fr 1fr;gap:6px}
-body .icom #cw-toggle.is-on,body .icom #sstv-toggle.is-on,body .icom #ic705-wf-toggle.is-on{background:var(--g-mint)!important;color:var(--g-tinte)!important}
-@media(max-width:1250px){.sb-felder{grid-template-columns:repeat(2,minmax(0,1fr))}.sb-himmel{grid-column:1/-1;min-height:0;border-left:0!important;border-top:var(--g-rahmen)}.sb-himmel #ic705-plot-wrap{display:grid;grid-template-columns:240px minmax(0,1fr);gap:20px;align-items:center}}
+.cw-tasten{display:grid;grid-template-columns:1.3fr 1fr 1fr 1fr;gap:8px}
+.icom .icom-list{margin:0 -20px}
+body .icom .icom-row{padding:9px 20px;border-bottom:1px solid #A9D3C3}
+body .icom .icom-row:hover{background:var(--g-hell);box-shadow:none}
+body .icom .icom-row.is-now{--icom-dim:var(--g-tinte);background:var(--g-rot);box-shadow:none}
+.icom .icom-row.is-dim{opacity:1}.icom .icom-row.is-dim strong{font-weight:500}
+body .icom .icom-row.is-dim.is-now{background:var(--g-hell)}
+body .icom .icom-tagmode{border:1px solid var(--g-tinte);color:var(--g-tinte)}
+.icom .icom-el{color:var(--g-tinte)!important;white-space:nowrap}
+body .icom .icom-mini{border:var(--g-rahmen);background:#fff!important;color:var(--g-tinte)}
+body .icom .icom-mini:hover{background:var(--g-hell)!important}
+.icom .icom-slot{border-color:var(--g-tinte);background:none}
+.icom .icom-slot.s-heard{background:var(--g-tinte);border-color:var(--g-tinte)}
+.icom .icom-slot.s-tlm{background:var(--g-mint)}
+.icom .icom-slot.s-not_heard{background:var(--g-rot)}
+body .icom .icom-input{min-height:40px;border:var(--g-rahmen);border-radius:var(--rk);background:#fff;color:var(--g-tinte)}
+.icom select.icom-input option{color:var(--g-tinte)}
+.icom .icom-field-label{color:var(--g-tinte);text-transform:none}
+/* Meldedialog */
+body .icom-dialog{--icom-text:var(--g-tinte);--icom-dim:#24524E;--icom-cyan:var(--g-tinte);--icom-amber:var(--g-tinte);color-scheme:light;border:var(--g-rahmen);border-radius:var(--r);background:var(--g-weiss);color:var(--g-tinte)}
+body .icom-dialog .icom-menu-bar{background:var(--g-tinte)!important;color:var(--g-mint)}
+body .icom-dialog .icom-input{border:var(--g-rahmen);border-radius:var(--rk);background:#fff;color:var(--g-tinte)}
+body .icom-dialog .icom-btn{border:var(--g-rahmen)!important;border-radius:var(--rk);background:#fff!important;color:var(--g-tinte)}
+body .icom-dialog .icom-btn-go{background:var(--g-tinte)!important;color:var(--g-mint)}
+@media(max-width:1350px){body .icom .icom-keys{grid-template-columns:repeat(2,minmax(0,1fr))}.sb-himmel #ic705-plot-wrap{grid-template-columns:minmax(0,1fr)}.sb{grid-template-columns:310px minmax(0,1fr)}}
+@media(max-width:1100px){.sb{grid-template-columns:minmax(0,1fr)}.sb-hoerbar .sb-liste{flex:none}}
 @media(max-width:900px){body .icom .icom-keys{grid-template-columns:repeat(2,minmax(0,1fr))}.sb-dekoderpaar{grid-template-columns:minmax(0,1fr)}}
-@media(max-width:620px){.sb-felder,body .icom .icom-keys{grid-template-columns:minmax(0,1fr)}.sb-feld{min-height:0}.sb-liste{flex:none;max-height:340px}.sb-feld+.sb-feld{border-left:0;border-top:var(--g-rahmen)}.sb-himmel #ic705-plot-wrap{grid-template-columns:minmax(0,1fr)}.sb-auto{width:100%}.cw-tasten{grid-template-columns:1fr 1fr}}
+@media(max-width:620px){.sb-rechts,body .icom .icom-keys{grid-template-columns:minmax(0,1fr)}.sb-rechts>.icom-radio{grid-column:auto}.sb-rechts .sb-box{min-height:0}.sb-liste{flex:none;max-height:340px}.cw-tasten{grid-template-columns:1fr 1fr}}
+.icom .icom-slot.s-conflict{background:#F2C14E}
+.icom .icom-overview .icom-menu-body:has(>.icom-list:first-child){padding-top:0}
+.sb-dekoderpaar .sstv-screen{height:330px;aspect-ratio:auto}
+.sb-dekoderpaar .sstv-screen canvas{object-fit:contain}
+.cw-text{max-height:330px}
