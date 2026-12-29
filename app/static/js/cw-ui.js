@@ -52,7 +52,7 @@
     var on = dec.locked;
     $("cw-ton").textContent = on ? Math.round(dec.tone) + " Hz" : "kein Ton";
     $("cw-wpm").textContent = on && dec.runs.length > 8 ? dec.wpm() + " WPM" : "– WPM";
-    state.textContent = on ? "empfängt" : "lauscht";
+    state.textContent = !on ? "lauscht" : dec.readable ? "empfängt" : dec.runs.length > 24 ? "Ton zu schwach zum Lesen" : "Ton gefunden";
   }
   function fail(msg) { stop(); empty(msg); state.textContent = "Fehler"; }
   function start() {

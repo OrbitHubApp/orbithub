@@ -65,7 +65,7 @@
     this.tone = 0; this.snr = 0; this.locked = false; this.cand = 0; this.candN = 0; this.lost = 99;
     this.step = Math.round(this.fs * ENV_MS / 1000);
     this.epos = 0; this.env = []; this.ebase = 0; this.dpos = 0;
-    this.on = false; this.runs = []; this.runLen = 0;
+    this.on = false; this.runs = []; this.runLen = 0; this.sum = 0; this.peak = 0; this.quality = 0;
     this.dot = 60 / ENV_MS; this.level = 0; this.quiet = 0; this.text = "";
   }
 
@@ -161,26 +161,29 @@
       var on = good && v > mid;
       this.level = good ? v / this.hi : 0;
       if (on !== this.on) {
-        this.runs.push({ on: this.on, n: this.runLen, v: this.peak || 0 }); this.on = on; this.runLen = 0; this.peak = 0; changed = true;
+        this.runs.push({ on: this.on, n: this.runLen, v: this.peak || 0, m: this.sum / this.runLen }); this.on = on; this.runLen = 0; this.peak = 0; this.sum = 0; changed = true;
       }
-      this.runLen++; this.dpos++; if (v > (this.peak || 0)) { this.peak = v; }
+      this.runLen++; this.dpos++; this.sum = (this.sum || 0) + v; if (v > (this.peak || 0)) { this.peak = v; }
       if (!this.on && this.runs.length && this.runLen * ENV_MS === 2800) { this._finish(); changed = false; }
       if (this.runs.length > 700) { this._finish(); }
     }
     if (this.env.length > 2500) { var cut = this.dpos - this.ebase - back - 10; if (cut > 0) { this.env.splice(0, cut); this.ebase += cut; } }
-    if (changed) { this.text = this._read(false); this.onUpdate(this.text, this.wpm()); }
+    if (changed) { this.text = this._read(false); this.readable = this.count >= 3 && this.fit < 0.33; this.onUpdate(this.readable ? this.text : "", this.wpm()); }
   };
 
   Decoder.prototype.wpm = function () { return Math.round(1200 / (this.dot * ENV_MS)); };
 
   // Laufende Durchsage (Folge von Ton/Pause) in Text umsetzen
-  Decoder.prototype._read = function () {
-    var r = this.runs.map(function (x) { return { on: x.on, n: x.n, v: x.v }; }), i, d = this.dot;
+  Decoder.prototype._read = function (final) {
+    var r = this.runs.map(function (x) { return { on: x.on, n: x.n, v: x.v, m: x.m }; }), i, d = this.dot;
     // Rauschreste am Rand: deutlich schwaecher als die Durchsage selbst
     var ref = quant(r.filter(function (x) { return x.on && x.n > 3; }).map(function (x) { return x.v; }), 0.5) * 0.38;
     function weak(x) { return !x.on || x.v < ref || x.n < 4; }
     while (r.length && weak(r[0])) { r.shift(); }
     while (r.length && weak(r[r.length - 1])) { r.pop(); }
+    // Guete: Pegel in den Zeichen gegen Pegel in den Pausen
+    var lv = function (o) { return median(r.filter(function (x) { return x.on === o && x.m > 0; }).map(function (x) { return x.m; })); };
+    this.quality = r.length > 4 ? lv(true) / (lv(false) + 1e-9) : 0;
     function clean(min) {
       // kuerzeste Stoerung zuerst entfernen, Nachbarn verschmelzen
       for (;;) {
@@ -194,9 +197,12 @@
     clean(3);
     var marks = r.filter(function (x) { return x.on; }).map(function (x) { return x.n; });
     if (!marks.length) { return ""; }
-    d = this._dot(marks, r) || d; clean(d * 0.42);
+    // laeuft die Durchsage laenger, das Tempo nur noch ab und zu neu bestimmen
+    var keep = !final && r.length > 40 && this.runs.length % 8;
+    if (!keep) { d = this._dot(marks, r) || d; }
+    clean(d * 0.42);
     marks = r.filter(function (x) { return x.on; }).map(function (x) { return x.n; });
-    d = this._dot(marks, r) || d;
+    if (!keep) { d = this._dot(marks, r) || d; }
     this.dot = Math.max(6, Math.min(60, d));
     // Pausenlaengen: Grenze zwischen Zeichen und Wort aus dem Bestand
     var out = "", sym = "", bad = 0, cnt = 0;
@@ -212,39 +218,41 @@
     return out.replace(/ +/g, " ").trim();
   };
 
-  // Punktlaenge: Punkte und Striche trennen (Verhaeltnis 1:3)
+  // Punktlaenge: die, zu der Zeichen (1 oder 3) und Pausen (1, 3 oder 7) am besten passen.
+  // Ausreisser zaehlen nur begrenzt, einzelne Stoerspitzen kippen das Tempo also nicht.
   Decoder.prototype._dot = function (marks, r) {
-    var m = marks.filter(function (n) { return n < 9 * 60; }).slice(-60);
-    if (!m.length) { return 0; }
-    var s = m.slice().sort(function (a, b) { return a - b; }), cut = 0, gain = 1.7, i;
-    for (i = 1; i < s.length; i++) {
-      var a = median(s.slice(0, i)), b = median(s.slice(i));
-      if (b / a > gain && s[i] / s[i - 1] > 1.18) { var q = (s[i] / s[i - 1]) * (b / a); if (q > cut) { cut = q; this._split = i; } }
+    var gaps = r.filter(function (x) { return !x.on; }).map(function (x) { return x.n; }).slice(-90), self = this, best = 0, low = 1e9;
+    marks = marks.slice(-90);
+    if (!marks.length) { return 0; }
+    function off(n, d, set) { var m = 0.45; for (var k = 0; k < set.length; k++) { m = Math.min(m, Math.abs(Math.log(n / (d * set[k])))); } return m; }
+    for (var d = 7; d <= 60; d *= 1.03) {
+      var c = 0, g = 0, i, dots = 0;
+      for (i = 0; i < marks.length; i++) { c += off(marks[i], d, [1, 3]); if (marks[i] < 2 * d) { dots++; } }
+      for (i = 0; i < gaps.length; i++) { g += gaps[i] > 6 * d ? 0.08 : off(gaps[i], d, [1, 3]); }
+      var cost = c / marks.length + 0.7 * g / Math.max(1, gaps.length) + 0.05 * Math.abs(Math.log(d / self.dot));
+      if (dots / marks.length < 0.15 && marks.length > 12) { cost += 0.15; }
+      if (cost < low) { low = cost; best = d; }
     }
-    var gaps = r.filter(function (x) { return !x.on; }).map(function (x) { return x.n; }), dot;
-    if (cut) { var dots = s.slice(0, this._split), dash = s.slice(this._split); dot = dots.length >= 2 ? (median(dots) + median(dash) / 3) / 2 : median(dash) / 3; }
-    else {
-      // nur Punkte oder nur Striche: die kuerzesten Pausen entscheiden
-      var g = gaps.length ? quant(gaps, 0.2) : this.dot, all = median(s);
-      dot = all / g > 1.9 ? all / 3 : all;
-      if (gaps.length < 2) { dot = Math.abs(all / this.dot - 1) < Math.abs(all / this.dot / 3 - 1) ? all : all / 3; }
-    }
+    this.fit = low;
+    // fein nachstellen
+    var ds = marks.filter(function (n) { return n > best * 0.6 && n < best * 1.6; }), da = marks.filter(function (n) { return n > best * 2.1 && n < best * 4.2; });
+    var dot = ds.length && da.length ? (median(ds) + median(da) / 3) / 2 : best;
     var inner = gaps.filter(function (n) { return n < dot * 2; });
     this.gap = inner.length > 3 ? (dot + median(inner)) / 2 : dot;
     return dot;
   };
 
   Decoder.prototype._finish = function () {
-    var t = this._read(true), ok = this.count >= 4 && this.bad <= 0.3 && this.wpm() <= 45;
+    var t = this._read(true), ok = this.count >= 4 && this.bad <= 0.3 && this.wpm() <= 45 && this.fit < 0.33;
     // Rauschen liest sich als Folge von E, T und I
     if (ok && t.replace(/[^A-Z0-9]/g, "").length && t.replace(/[ETI ·]/g, "").length < Math.max(1, this.count * 0.25)) { ok = false; }
-    this.runs = []; this.text = "";
+    this.runs = []; this.text = ""; this.readable = false;
     if (ok) { this.onLine(t, this.wpm(), Math.round(this.tone)); }
     this.onUpdate("", this.wpm());
   };
   Decoder.prototype.flush = function () {
     var pad = new Float32Array(Math.round(this.fs * this.dec * 5)); this.process(pad); this._detect(true);
-    if (this.runs.length) { this.runs.push({ on: this.on, n: this.runLen, v: this.peak || 0 }); this._finish(); }
+    if (this.runs.length) { this.runs.push({ on: this.on, n: this.runLen, v: this.peak || 0, m: (this.sum || 0) / Math.max(1, this.runLen) }); this._finish(); }
   };
 
   root.OrbitCW = { Decoder: Decoder, CODE: CODE };
