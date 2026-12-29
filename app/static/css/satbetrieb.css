@@ -216,3 +216,4 @@ body .relais-page .vfo-seg button.is-active{background:var(--g-tinte)!important;
 .relais-page #vfo-readback{flex-basis:100%;margin:0;white-space:normal;text-align:left}
 body .relais-page .vfo-scan-status.is-paused{background:none!important;box-shadow:none!important}
 body .relais-page .vfo-scan-status[hidden]{display:none}
+body .sb .sb-zeile.ist-bald{min-height:41px}

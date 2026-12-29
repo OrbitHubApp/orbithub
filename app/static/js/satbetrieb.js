@@ -4,7 +4,7 @@
   "use strict";
   var $ = function (id) { return document.getElementById(id); };
   var box = $("sb"); if (!box) { return; }
-  var live = null, track = null, over = null, tx = {}, heardModes = {}, wantSat = null, wantMode = null, busy = false, oops = "", oopsEnd = 0;
+  var live = null, track = null, over = null, sky = null, tx = {}, heardModes = {}, wantSat = null, wantMode = null, busy = false, oops = "", oopsEnd = 0;
   var satSig = "", modeSig = "", lastNorad, lastTrack = null, first = true;
 
   function make(tag, cls, text) { var e = document.createElement(tag); if (cls) { e.className = cls; } if (text != null) { e.textContent = text; } return e; }
@@ -45,9 +45,18 @@
     return ((over && over.upcoming) || []).filter(function (u) { return u.usable && new Date(u.next_pass.rise) <= now && new Date(u.next_pass.set) > now; })
       .map(function (u) { return { key: String(u.norad_id), name: u.satellite, set: u.next_pass.set, max: u.next_pass.max_el, modes: u.modes }; });
   }
+  // Dieselbe Auswahl wie "Jetzt und demnaechst hoerbar" auf der Uebersicht: /api/globus, 14 Satelliten, 24 h
   function coming(have) {
-    var now = Date.now();
-    return ((over && over.upcoming) || []).filter(function (u) { return u.usable && new Date(u.next_pass.rise) > now && !have.some(function (h) { return h.key === String(u.norad_id); }); }).slice(0, Math.max(1, 4 - have.length));
+    var now = Date.now(), all = sky ? sky.map(function (s) {
+      var p = (s.passes || []).filter(function (x) { return x.set > now; })[0];
+      return p && { norad_id: String(s.id), satellite: s.name, downlink_hz: s.downlink_hz, next_pass: p };
+    }).filter(Boolean) : ((over && over.upcoming) || []).filter(function (u) { return u.usable && new Date(u.next_pass.rise) > now; });
+    return all.filter(function (u) { return !have.some(function (h) { return h.key === String(u.norad_id); }); })
+      .sort(function (a, b) { return new Date(a.next_pass.rise) - new Date(b.next_pass.rise); }).slice(0, Math.max(1, 14 - have.length));
+  }
+  function loadSky() {
+    return fetch("/api/globus").then(function (r) { if (!r.ok) { throw new Error(r.status); } return r.json(); })
+      .then(function (d) { sky = d.satellites || []; paint(); }).catch(function () { setTimeout(loadSky, 20000); });
   }
 
   // ---------- Satelliten ----------
@@ -68,7 +77,7 @@
   }
   function paintSats() {
     var list = audible(), c = current(), pin = wantSat && Date.now() < wantSat.end ? wantSat.key : (live && live.pinned_key) || "", next = coming(list);
-    var sig = JSON.stringify([auto(), c && c.key, pin, list.map(function (v) { return v.key; }), next.map(function (u) { return u.norad_id; })]), el = $("sb-sats");
+    var sig = JSON.stringify([auto(), c && c.key, pin, list.map(function (v) { return v.key; }), next.map(function (u) { return u.norad_id + u.next_pass.rise; })]), el = $("sb-sats");
     if (sig !== satSig) {
       satSig = sig; el.textContent = "";
       if (auto() && (list.length > 1 || pin)) {
@@ -82,10 +91,11 @@
         b.appendChild(make("strong", "", v.name)); b.appendChild(make("span", "sb-hoch")); b.appendChild(make("span", "sb-zeit"));
         b.addEventListener("click", function () { pickSat(audible().filter(function (x) { return x.key === v.key; })[0] || v); }); el.appendChild(b);
       });
-      if (!list.length) { el.appendChild(make("p", "sb-leer", "Gerade ist kein gemeldeter Satellit hörbar.")); }
+      if (!list.length && !next.length) { el.appendChild(make("p", "sb-leer", "Gerade ist kein gemeldeter Satellit hörbar.")); }
       next.forEach(function (u) {
-        var d = make("div", "sb-zeile ist-bald"); d.dataset.rise = u.next_pass.rise;
-        d.appendChild(make("strong", "", u.satellite)); d.appendChild(make("span", "sb-hoch", "bis " + Math.round(u.next_pass.max_el) + "°")); d.appendChild(make("span", "sb-zeit")); el.appendChild(d);
+        var d = make("div", "sb-zeile ist-bald"); d.dataset.rise = u.next_pass.rise; d.dataset.set = u.next_pass.set;
+        d.title = "Aufgang " + clock(u.next_pass.rise) + ", höchster Stand " + Math.round(u.next_pass.max_el) + "°, Untergang " + clock(u.next_pass.set);
+        d.appendChild(make("strong", "", u.satellite)); d.appendChild(make("span", "sb-hoch", mhz(u.downlink_hz))); d.appendChild(make("span", "sb-zeit")); el.appendChild(d);
       });
     }
     list.forEach(function (v) {
@@ -93,7 +103,7 @@
       b.children[1].textContent = v.el != null ? Math.round(v.el) + "°" : "bis " + Math.round(v.max) + "°";
       b.children[2].textContent = v.set ? "noch " + span(v.set) : "";
     });
-    el.querySelectorAll("[data-rise]").forEach(function (d) { d.children[2].textContent = "in " + span(d.dataset.rise); });
+    el.querySelectorAll("[data-rise]").forEach(function (d) { var a = Number(d.dataset.rise) || Date.parse(d.dataset.rise), b = Number(d.dataset.set) || Date.parse(d.dataset.set), t = Date.now(); d.children[2].textContent = a <= t ? "noch " + span(b) : a - t < 3600000 ? "in " + span(a) : clock(a); });
   }
 
   // ---------- Betriebsarten ----------
@@ -165,7 +175,7 @@
   function text(id, t) { var e = $(id); if (e.textContent !== t) { e.textContent = t; } }
   function digits(t) { if (window.OrbitRoll) { window.OrbitRoll($("sb-zeit"), t); } else { $("sb-zeit").textContent = t; } }
   function paintHead() {
-    var on = auto(), c = current(), n = live && live.next_up, next = coming([])[0], held = $("sb-held");
+    var on = auto(), c = current(), n = live && live.next_up, next = coming([]).filter(function (u) { return new Date(u.next_pass.rise) > Date.now(); })[0], held = $("sb-held");
     if (!on && next) { n = { name: next.satellite, rise: next.next_pass.rise, set: next.next_pass.set, max_el: next.next_pass.max_el }; }
     if (!busy) { text("sb-auto", on ? "Automatik beenden" : "Alle automatisch verfolgen"); }
     $("sb-auto").setAttribute("aria-pressed", on ? "true" : "false"); $("sb-auto").classList.toggle("leise", on);
@@ -182,7 +192,7 @@
     } else if (n) {
       text("sb-titel", n.name + " ist zu hören in"); digits(span(n.rise));
       text("sb-satz", "Aufgang " + clock(n.rise) + (n.max_el ? ", höchster Stand " + Math.round(n.max_el) + "°" : "") + (n.set ? ", Untergang " + clock(n.set) : "") + "."); text("sb-qrg", "");
-    } else { text("sb-titel", on ? "Automatik läuft" : "Kein Satellit gewählt"); digits("–"); text("sb-satz", on ? "Suche den nächsten Überflug …" : "In den nächsten zwei Stunden ist nichts gemeldet."); text("sb-qrg", ""); }
+    } else { text("sb-titel", on ? "Automatik läuft" : "Kein Satellit gewählt"); digits("–"); text("sb-satz", on ? "Suche den nächsten Überflug …" : "Zurzeit ist kein Überflug gemeldet."); text("sb-qrg", ""); }
     var lage = oops && Date.now() < oopsEnd ? oops : on && live.error ? live.error : "";
     text("sb-lage", lage || (on ? "Automatik läuft." + (c ? (n ? " Danach " + n.name + " um " + clock(n.rise) + "." : "") : " Bis dahin bleibt die Rauschsperre zu.") : c ? "Von Hand gewählt, die Automatik ist aus." : "Automatik ist aus."));
     $("sb-lage").classList.toggle("ist-fehler", !!lage);
@@ -266,6 +276,7 @@
     window.history.replaceState(null, "", window.location.pathname + (q.toString() ? "?" + q : ""));
     start(h);
   }
+  loadSky(); setInterval(loadSky, 300000);
   load(); setInterval(load, 3000); setInterval(paint, 1000);
   document.addEventListener("visibilitychange", function () { if (!document.hidden) { load(); } });
 })();

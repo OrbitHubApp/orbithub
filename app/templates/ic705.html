@@ -403,7 +403,7 @@ OrbitHub &middot; {{ t('nav.ic705') }}
 </dialog>
 
 {% include "_icom_style.html" %}
-<link rel="stylesheet" href="{{ url_for('static', path='css/satbetrieb.css') }}?v={{ version }}-sb3">
+<link rel="stylesheet" href="{{ url_for('static', path='css/satbetrieb.css') }}?v={{ version }}-sb4">
 
 <style>
 .rig-vfo-offset { margin-left: 10px; font-family: Archivo, "Helvetica Neue", sans-serif; font-variant-numeric: tabular-nums; font-size: 13px; font-weight: 700; color: var(--icom-amber); white-space: nowrap; }
@@ -2080,5 +2080,5 @@ var audioStreamUrl = "http://" + window.location.hostname + ":" + (window.ORBIT_
 </script>
 <script src="{{ url_for('static', path='js/cw.js') }}?v={{ version }}-cw3"></script>
 <script src="{{ url_for('static', path='js/cw-ui.js') }}?v={{ version }}-cw3"></script>
-<script src="{{ url_for('static', path='js/satbetrieb.js') }}?v={{ version }}-sb2"></script>
+<script src="{{ url_for('static', path='js/satbetrieb.js') }}?v={{ version }}-sb3"></script>
 {% endblock %}
