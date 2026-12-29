@@ -425,3 +425,6 @@ body .mission-content .himmel-stand .update-dataset-button{margin:14px 20px;widt
 .sat-update p{margin:0;font-size:var(--s2)}
 body .mission-content .sat-update .update-dataset-button{width:auto;margin:0;padding:0 20px;min-height:46px;justify-content:center;cursor:pointer}
 .sat-update .dataset-update-status{margin:0}.sat-update .dataset-update-status:empty{display:none}
+/* Kopfhoerer hinter dem Satellitennamen: in den letzten drei Tagen selbst gehoert (Logbuch) */
+.ohr{display:inline-block;width:16px;height:16px;margin-left:8px;vertical-align:-2px}
+.ohr svg{display:block;width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:1.8}.ohr .voll{fill:currentColor;stroke:none}

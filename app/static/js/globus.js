@@ -257,7 +257,7 @@
   var rows = {}, sig = "", seen = false;
   function list() {
     var t = now(), all = order(t), top = all.slice(0, 14);
-    var key = top.map(function (s) { return s.id + heard(s, t); }).join();
+    var key = top.map(function (s) { return s.id + heard(s, t) + (s.logged ? s.logged.at : ""); }).join();
     if (key !== sig) {
       sig = key; rows = {}; el("liste").textContent = "";
       el("liste").classList.toggle("ruhig", seen); seen = true;
@@ -266,6 +266,11 @@
         if (heard(s, t)) { b.className = "ist-hoerbar"; }
         ["name", "qrg", "wann"].forEach(function (k) { var e = document.createElement("span"); e.className = "g-" + k; b.appendChild(e); });
         b.children[0].textContent = s.name; b.children[1].textContent = mhz(s.downlink_hz);
+        if (s.logged) { /* in den letzten drei Tagen im eigenen Logbuch */
+          var o = document.createElement("span"), d = new Date(s.logged.at).toISOString(); o.className = "ohr"; o.innerHTML = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 10V8a6 6 0 0 1 12 0v2"/><path class="voll" d="M1.4 9.4h3.2v4.8H3a1.6 1.6 0 0 1-1.6-1.6zM14.6 9.4h-3.2v4.8H13a1.6 1.6 0 0 0 1.6-1.6z"/></svg>';
+          o.title = (de ? "Von dir gehört: " : "Heard by you: ") + d.slice(8, 10) + "." + d.slice(5, 7) + "." + d.slice(0, 4) + " " + d.slice(11, 16) + " UTC" + (s.logged.kind ? ", " + s.logged.kind : "");
+          o.setAttribute("role", "img"); o.setAttribute("aria-label", o.title); b.children[0].appendChild(o);
+        }
         b.addEventListener("click", function () { take(s); });
         el("liste").appendChild(b); rows[s.id] = b;
       });

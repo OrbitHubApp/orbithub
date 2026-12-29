@@ -219,3 +219,23 @@ body .relais-page .vfo-seg button.is-active{background:var(--g-tinte)!important;
 .relais-page #vfo-readback{flex-basis:100%;margin:0;white-space:normal;text-align:left}
 body .relais-page .vfo-scan-status.is-paused{background:none!important;box-shadow:none!important}
 body .relais-page .vfo-scan-status[hidden]{display:none}
+/* ---------- APRS und Logbuch ---------- */
+.sb .globus-knopf:disabled{opacity:.6;cursor:default}
+.sb-l-tasten{display:grid;gap:8px}
+.aprs-text .cw-inhalt strong{margin-right:8px;color:var(--g-mint)}
+.aprs-text .cw-inhalt small{color:#BEE0D2;font-size:var(--s1);font-weight:500}
+.aprs-text .aprs-inhalt{display:block;font-size:var(--s2);font-weight:500;line-height:1.4}
+.aprs-text .aprs-ich{margin-inline:-14px;padding:4px 14px;background:var(--g-rot);color:var(--g-tinte)}
+.aprs-text .aprs-ich :is(.cw-zeit,strong,small){color:var(--g-tinte)}
+.aprs-bar{margin-top:10px}.aprs-bar>div{height:100%;width:0;background:var(--g-tinte);transition:width .2s}.aprs-bar>.ist-daten{background:var(--g-rot)}
+.cw-tasten.aprs-tasten{grid-template-columns:1.3fr 1fr 1fr}
+.log-liste{flex:1 1 300px;min-height:260px;max-height:560px;overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--g-tinte) transparent}
+.icom .log-meldung{background:var(--g-rot);font-weight:700}.log-meldung[hidden]{display:none}
+.log-zeile{padding:9px 20px;border-bottom:1px solid #A9D3C3;font-size:var(--s2);font-variant-numeric:tabular-nums}
+.log-kopf{display:flex;justify-content:space-between;align-items:baseline;gap:12px}.log-kopf strong{font-size:var(--s3)}.log-kopf span{font-weight:600;text-align:right}
+.log-fuss{display:flex;align-items:center;gap:12px;margin-top:2px;font-size:var(--s1)}
+body .icom .log-fuss button{min-height:30px;padding:0;border:0;background:none;color:var(--g-tinte);font-size:var(--s1);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+body .icom .log-fuss .log-notiz{flex:1;min-width:0;overflow:hidden;font-weight:600;text-align:left;text-decoration:none;text-overflow:ellipsis;white-space:nowrap}
+body .icom .log-fuss .log-notiz.ist-leer{font-weight:400;text-decoration:underline}
+body .icom .log-fuss .log-weg.ist-sicher{padding:0 8px;border-radius:var(--rk);background:var(--g-rot);font-weight:700;text-decoration:none}
+body .icom .log-fuss .log-eingabe{flex:1;min-width:0;min-height:30px;padding:0 8px;font-size:var(--s1)}

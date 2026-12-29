@@ -4648,6 +4648,11 @@ from app.api.rigs import router as rigs_router  # noqa: E402
 
 app.include_router(rigs_router)
 
+from app.api.logbuch import router as logbuch_router  # noqa: E402
+from app.services.logbook import logbook, norad_key  # noqa: E402
+
+app.include_router(logbuch_router)
+
 
 def _active_rig_for_templates() -> dict:
     from app.services import rigs as _rigs
@@ -4761,6 +4766,12 @@ async def globus_data(satellite: str = "") -> dict:
             ],
         }
 
+    try:
+        logged = await asyncio.to_thread(logbook.recently_heard)
+    except (OSError, ValueError, KeyError) as exc:
+        print(f"OrbitHub Globus: Logbuch nicht lesbar ({exc})")
+        logged = {}
+
     def build() -> list:
         result = []
         for norad_id, item in items.items():
@@ -4774,6 +4785,7 @@ async def globus_data(satellite: str = "") -> dict:
                     "downlink_hz": item["downlink_hz"],
                     "rig_mode": item["rig_mode"],
                     "amsat": item.get("amsat", []),
+                    "logged": logged.get(norad_key(norad_id)),
                     "t0": int(start.timestamp() * 1000),
                     "step": 60000,
                     "track": track,

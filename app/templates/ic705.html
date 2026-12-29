@@ -29,6 +29,7 @@ OrbitHub &middot; {{ t('nav.ic705') }}
       <p class="globus-qrg" id="sb-qrg"></p>
       <div class="globus-links">
         <button type="button" class="globus-knopf" id="sb-auto" aria-pressed="false">Alle automatisch verfolgen</button>
+        <button type="button" id="sb-log" class="globus-knopf" hidden>Ins Logbuch</button>
         <button type="button" id="icom-report-btn" class="globus-knopf leise" hidden title="Gehört? Bericht für status.amsat.org vorausfüllen – absenden machst du dort selbst">Gehört, bei AMSAT melden</button>
       </div>
       <p class="sb-lage" id="sb-lage" aria-live="polite"></p>
@@ -39,7 +40,8 @@ OrbitHub &middot; {{ t('nav.ic705') }}
         <div class="gl-kopf"><span>Zuletzt gehört</span><span id="sb-l-seit"></span></div>
         <div class="gl-name"><strong id="sb-l-name"></strong><span id="sb-l-qrg"></span></div>
         <p id="sb-l-info"></p>
-        <button type="button" id="sb-l-melden" class="globus-knopf">Bei AMSAT melden</button>
+        <div class="sb-l-tasten"><button type="button" id="sb-l-log" class="globus-knopf">Ins Logbuch</button>
+        <button type="button" id="sb-l-melden" class="globus-knopf leise">Bei AMSAT melden</button></div>
       </div>
       <div class="sb-liste" id="sb-sats" role="group" aria-label="Hörbaren Satelliten wählen"></div>
       <div class="sb-opt">
@@ -276,6 +278,29 @@ OrbitHub &middot; {{ t('nav.ic705') }}
       <p class="icom-hint">Erkennt PD, Robot, Martin und Scottie von selbst. Am Gerät FM einstellen, Rauschsperre offen, diesen Tab im Vordergrund lassen.</p>
     </div>
   </div>
+  <!-- ============ APRS-Dekoder ============ -->
+  {% set aprs_obs = observer_settings() %}
+  <div class="icom-menu" id="ic705-aprs" data-lat="{{ aprs_obs.latitude_deg }}" data-lon="{{ aprs_obs.longitude_deg }}" data-call="{{ aprs_obs.callsign }}">
+    <div class="icom-menu-bar"><span>APRS, Pakete</span><span class="icom-menu-note" id="aprs-state">aus</span></div>
+    <div class="icom-menu-body">
+      <div class="cw-text aprs-text" id="aprs-text" role="log" aria-label="Empfangene APRS-Pakete"></div>
+      <div class="sstv-bar aprs-bar" aria-hidden="true"><div id="aprs-fill"></div></div>
+      <div class="cw-werte"><span id="aprs-zahl">0 Pakete</span><span id="aprs-pegel"></span></div>
+      <div class="cw-tasten aprs-tasten">
+        <button type="button" class="icom-key icom-key-go" id="aprs-toggle">▶ APRS an</button>
+        <button type="button" class="icom-key" id="aprs-datei" disabled>Speichern</button>
+        <button type="button" class="icom-key" id="aprs-leeren" disabled>Leeren</button>
+      </div>
+      <label class="icom-btn icom-btn-small sstv-file" title="WAV- oder MP3-Aufnahme mit APRS-Paketen dekodieren">Aufnahme dekodieren …<input type="file" id="aprs-file" accept="audio/*,.wav,.mp3,.ogg,.flac" hidden></label>
+      <p class="icom-hint">Für APRS mit 1200 Baud (AFSK), etwa auf 145,825 MHz. Am Gerät FM einstellen, Rauschsperre offen, diesen Tab im Vordergrund lassen.</p>
+    </div>
+  </div>
+  <!-- ============ Logbuch ============ -->
+  <div class="icom-menu" id="ic705-log">
+    <div class="icom-menu-bar"><span>Mein Logbuch</span><span class="icom-menu-note" id="log-zahl"></span></div>
+    <p class="sb-leer log-meldung" id="log-meldung" role="alert" hidden></p>
+    <div class="log-liste" id="log-liste"></div>
+  </div>
 </section>
 
 <!-- ============ Ueberblick: letzte 60 / kommende 120 Minuten ============ -->
@@ -409,7 +434,7 @@ OrbitHub &middot; {{ t('nav.ic705') }}
 </dialog>
 
 {% include "_icom_style.html" %}
-<link rel="stylesheet" href="{{ url_for('static', path='css/satbetrieb.css') }}?v={{ version }}-sb6">
+<link rel="stylesheet" href="{{ url_for('static', path='css/satbetrieb.css') }}?v={{ version }}-sb7">
 
 <style>
 .rig-vfo-offset { margin-left: 10px; font-family: Archivo, "Helvetica Neue", sans-serif; font-variant-numeric: tabular-nums; font-size: 13px; font-weight: 700; color: var(--icom-amber); white-space: nowrap; }
@@ -2088,5 +2113,8 @@ var audioStreamUrl = "http://" + window.location.hostname + ":" + (window.ORBIT_
 </script>
 <script src="{{ url_for('static', path='js/cw.js') }}?v={{ version }}-cw3"></script>
 <script src="{{ url_for('static', path='js/cw-ui.js') }}?v={{ version }}-cw3"></script>
-<script src="{{ url_for('static', path='js/satbetrieb.js') }}?v={{ version }}-sb5"></script>
+<script src="{{ url_for('static', path='js/aprs.js') }}?v={{ version }}-ap1"></script>
+<script src="{{ url_for('static', path='js/aprs-ui.js') }}?v={{ version }}-ap1"></script>
+<script src="{{ url_for('static', path='js/satbetrieb.js') }}?v={{ version }}-sb7"></script>
+<script src="{{ url_for('static', path='js/logbuch.js') }}?v={{ version }}-lb1"></script>
 {% endblock %}
