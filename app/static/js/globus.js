@@ -9,13 +9,13 @@
     rise: "Aufgang", set: "Untergang", max: "höchster Stand", el: "steht jetzt", az: "Richtung", loading: "Satelliten werden geladen …",
     empty: "Zurzeit ist kein Satellit bekannt, der gerade sendet.", err: "Satellitendaten sind gerade nicht erreichbar. Neuer Versuch in einer Minute.",
     ago: function (m) { return m < 1 ? "gerade eben" : m < 60 ? "vor " + m + " min" : "vor " + Math.floor(m / 60) + " h " + pad(m % 60) + " min"; }, was: "Hörbar", to: "bis", up: "höchster Stand", trk: "vom Funkgerät verfolgt",
-    autoOn: "Alle automatisch verfolgen", autoOff: "Automatik beenden", autoWait: "Wird gestartet …", mute: "Rauschsperre zu.", auto: "Automatisch", nextUp: "Als Nächstes", tracks: "Verfolgt", at: "um", autoErr: "Automatik nicht erreichbar", rigoff: "Funkgerät nicht erreichbar", dirs: ["Norden", "Nordosten", "Osten", "Südosten", "Süden", "Südwesten", "Westen", "Nordwesten"], comma: ","
+    autoOn: "Alle automatisch verfolgen", autoOff: "Automatik beenden", autoWait: "Wird gestartet …", mute: "Rauschsperre zu.", auto: "Automatisch", nextUp: "Als Nächstes", tracks: "Verfolgt", at: "um", autoErr: "Automatik nicht erreichbar", gone: "ist gerade nicht hörbar", rigoff: "Funkgerät nicht erreichbar", dirs: ["Norden", "Nordosten", "Osten", "Südosten", "Süden", "Südwesten", "Westen", "Nordwesten"], comma: ","
   } : {
     now: "can be heard now", next: "can be heard in", left: "for", none: "No pass within the next 24 hours",
     rise: "Rise", set: "set", max: "maximum", el: "now at", az: "direction", loading: "Loading satellites …",
     empty: "No active satellite is known right now.", err: "Satellite data is unavailable. Trying again in a minute.",
     ago: function (m) { return m < 1 ? "just now" : m < 60 ? m + " min ago" : Math.floor(m / 60) + " h " + pad(m % 60) + " min ago"; }, was: "Audible", to: "to", up: "maximum", trk: "tracked by the radio",
-    autoOn: "Track all automatically", autoOff: "Stop tracking", autoWait: "Starting …", mute: "Squelch closed.", auto: "Automatic", nextUp: "Next", tracks: "Tracking", at: "at", autoErr: "Automatic tracking unavailable", rigoff: "Radio not reachable", dirs: ["north", "northeast", "east", "southeast", "south", "southwest", "west", "northwest"], comma: "."
+    autoOn: "Track all automatically", autoOff: "Stop tracking", autoWait: "Starting …", mute: "Squelch closed.", auto: "Automatic", nextUp: "Next", tracks: "Tracking", at: "at", autoErr: "Automatic tracking unavailable", gone: "is not audible right now", rigoff: "Radio not reachable", dirs: ["north", "northeast", "east", "southeast", "south", "southwest", "west", "northwest"], comma: "."
   };
   var C = { sea: "#0B4645", grat: "#1E5F5C", land: "#F1FAF5", ink: "#072E2E", hot: "#FF4B33", ground: "#9FDCC3" };
   var D = Math.PI / 180, RE = 6371;
@@ -141,7 +141,7 @@
       if (on) { rings(b.x, b.y, 34, p1, 2, 1900); }
       if (s === sel) { return; }
       ctx.beginPath(); ctx.arc(b.x, b.y, on ? 9 : 5.5, 0, 7); ctx.fillStyle = on ? C.hot : C.ink; ctx.fill(); ctx.lineWidth = 2.5; ctx.strokeStyle = "#fff"; ctx.stroke();
-      if (on) { tag(b.x + 16, b.y, s.name, C.hot, C.ink); }
+      if (on) { tag(b.x + 16, b.y, s.name, C.hot, C.ink); hits.push({ x: b.x, y: b.y, s: s, w: 30 + s.name.length * 10 }); }
     });
     if (h0.on) { rings(h0.x, h0.y, 46, p1, 2, 3200); ctx.beginPath(); ctx.arc(h0.x, h0.y, 7, 0, 7); ctx.fillStyle = C.ink; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = "#fff"; ctx.stroke(); }
     if (q) {
@@ -235,7 +235,7 @@
         if (heard(s, t)) { b.className = "ist-hoerbar"; }
         ["name", "qrg", "wann"].forEach(function (k) { var e = document.createElement("span"); e.className = "g-" + k; b.appendChild(e); });
         b.children[0].textContent = s.name; b.children[1].textContent = mhz(s.downlink_hz);
-        b.addEventListener("click", function () { choose(s, true); });
+        b.addEventListener("click", function () { take(s); });
         el("liste").appendChild(b); rows[s.id] = b;
       });
       if (!top.length) { el("liste").textContent = T.empty; }
@@ -300,13 +300,42 @@
   /* Automatik: Funkgeraet folgt allen hoerbaren Satelliten, Auswahl umschaltbar */
   var live = null, was = "", busy = false, wahlSig = "";
   function post(url, body) { return fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body || {}) }).then(function (r) { if (!r.ok) { throw new Error(r.status); } return r.json(); }); }
+  /* Von Hand umschalten: Anzeige sofort, bis der Server nachgezogen hat gilt die Auswahl */
+  var want = null, oops = "", oopsEnd = 0;
+  function settle(st) {
+    if (want && performance.now() > want.end) { want = null; }
+    if (!want || !st.active) { return st; }
+    if ((st.pinned_key || "") === want.key && (!want.key || (st.current || {}).key === want.key)) { return st; }
+    st.pinned_key = want.key || null;
+    if (want.cur) { st.current = want.cur; }
+    return st;
+  }
+  function switchTo(key, name) {
+    if (!live || !live.active) { return; }
+    var v = live.visible.filter(function (x) { return x.key === key; })[0], c = live.current;
+    var mine = want = { key: key, end: performance.now() + 5000, cur: !key ? null : c && c.key === key ? c : v ? Object.assign({ norad_id: key, variants: [] }, v) : null };
+    picked = false; oops = ""; live = settle(live); showLive();
+    post("/api/rig/live/pin", { key: key }).then(function () {
+      [300, 1000, 2200].forEach(function (ms) { window.setTimeout(function () { liveState(); rig(); }, ms); });
+    }).catch(function () {
+      if (want === mine) { want = null; }
+      oops = name + " " + T.gone; oopsEnd = performance.now() + 6000; liveState();
+    });
+  }
+  /* Klick in Liste oder Globus: laeuft die Automatik und ist er hoerbar, wechselt auch das Funkgeraet */
+  function take(s) {
+    choose(s, true);
+    if (!live || !live.active || !heard(s, now())) { return; }
+    if (live.visible.length > 1 || (live.current || {}).key !== s.id) { switchTo(s.id, s.name); }
+  }
   function showLive() {
     if (!live) { return; }
     var b = el("auto"), on = live.active, note = "";
     if (!busy) { b.textContent = on ? T.autoOff : T.autoOn; }
     b.setAttribute("aria-pressed", on ? "true" : "false"); root.classList.toggle("ist-automatik", on);
     if (on) {
-      if (live.error) { note = live.error; }
+      if (oops && performance.now() < oopsEnd) { note = oops; }
+      else if (live.error) { note = live.error; }
       else if (live.current) { note = T.tracks + " " + live.current.name + ", " + num(live.current.el, 0) + "°"; }
       else if (live.next_up) { note = (live.muted ? T.mute + " " : "") + T.nextUp + " " + live.next_up.name + " " + T.at + " " + clock(live.next_up.rise); }
       else { note = T.autoWait; }
@@ -321,8 +350,9 @@
         c.type = "button"; c.textContent = v.name; c.setAttribute("aria-pressed", chosen ? "true" : "false");
         if (v.key && live.current && live.current.key === v.key) { c.className = "laeuft"; }
         c.addEventListener("click", function () {
-          picked = false;
-          post("/api/rig/live/pin", { key: v.key }).then(function () { window.setTimeout(liveState, 900); }).catch(liveState);
+          var hit = sats.filter(function (x) { return x.id === v.key; })[0];
+          if (hit) { choose(hit, false); }
+          switchTo(v.key, v.name);
         });
         w.appendChild(c);
       });
@@ -378,7 +408,7 @@
   }
   function liveState() {
     if (document.hidden) { return Promise.resolve(); }
-    return fetch("/api/rig/live/status").then(function (r) { return r.json(); }).then(function (d) { live = d.status; if (live.active && live.current) { was = live.current.norad_id; } showLive(); }).catch(function () {});
+    return fetch("/api/rig/live/status").then(function (r) { return r.json(); }).then(function (d) { live = settle(d.status); if (live.active && live.current) { was = live.current.norad_id; } showLive(); }).catch(function () {});
   }
   el("auto").addEventListener("click", function () {
     if (busy) { return; }
@@ -409,11 +439,14 @@
   });
   cv.addEventListener("pointerup", function (e) {
     var r = cv.getBoundingClientRect(), far = drag && drag.far; drag = null;
-    if (!far) { var s = near(e.clientX - r.left, e.clientY - r.top); if (s) { choose(s, true); } }
+    if (!far) { var s = near(e.clientX - r.left, e.clientY - r.top); if (s) { take(s); } }
   });
   cv.addEventListener("pointercancel", function () { drag = null; });
   function near(x, y) {
     var best = null, d = 22;
+    /* Namensschild zuerst: liegen zwei Satelliten dicht beieinander, ist es eindeutig */
+    hits.forEach(function (h) { if (h.w && x > h.x + 12 && x < h.x + h.w && Math.abs(y - h.y) < 15) { best = h.s; } });
+    if (best) { return best; }
     hits.forEach(function (h) { var k = Math.hypot(h.x - x, h.y - y); if (k < d) { d = k; best = h.s; } });
     return best;
   }
