@@ -162,3 +162,57 @@ body .icom-dialog .icom-btn-go{background:var(--g-tinte)!important;color:var(--g
 .sb-dekoderpaar .sstv-screen{height:330px;aspect-ratio:auto}
 .sb-dekoderpaar .sstv-screen canvas{object-fit:contain}
 .cw-text{max-height:330px}
+/* ---------- Relaisbetrieb ---------- */
+.relais-page .sb-rechts{grid-template-columns:minmax(0,1fr);grid-template-rows:auto 1fr}
+.relais-page .sb-held{display:flex;flex-direction:column}
+.relais-page.hat-signal .sb-held{background:var(--g-rot)}
+body .relais-page.hat-signal .icom-screen{--icom-line:var(--g-tinte);--icom-dim:var(--g-tinte);background:var(--g-rot)!important}
+.relais-page .icom-satblock{display:block;flex:none;padding:0}
+.relais-page .icom-sat-name{color:var(--g-tinte)!important;font-size:54px;font-stretch:62%;line-height:1.05;overflow-wrap:anywhere}
+.relais-page .icom-sat-when{font-size:var(--s2);color:var(--g-tinte)}
+.relais-page .icom-satblock.is-relais .icom-sat-countdown{margin-top:6px;color:var(--g-tinte);font-size:var(--s3)}
+.relais-page .icom-sat-info{font-size:var(--s1)}
+.relais-page .globus-links select{flex:1 1 110px;min-width:0}
+.relais-page .globus-knopf:disabled{opacity:.45}
+body .relais-page .vfo-scan-status{display:block;margin:14px 0 0;padding:12px 0 0;border:0;border-top:1px solid var(--g-tinte);border-radius:0;background:none;font-size:var(--s2);line-height:1.4}
+.relais-page .vfo-scan-actions{display:flex;margin-top:10px}
+.relais-page #ic705-vfo-card{flex:1}
+.relais-page .icom-field-label{min-width:76px}
+.relais-page .icom-field>.icom-input{min-width:0}
+body .relais-page .vfo-seg{border:var(--g-rahmen);background:#fff}
+body .relais-page .vfo-seg button{min-height:36px;padding:0 11px;border-right:1px solid var(--g-tinte);background:none;color:var(--g-tinte);font-size:var(--s2);font-weight:600}
+body .relais-page .vfo-seg button:last-child{border-right:0}
+body .relais-page .vfo-seg button.is-active{background:var(--g-tinte);color:var(--g-mint)}
+body .relais-page #vfo-apply{background:var(--g-tinte)!important;color:var(--g-mint)!important}
+body .icom .icom-keys.relais-keys{display:block}
+.relais-page .relais-sql-group{display:grid;grid-template-columns:150px minmax(120px,1fr) 300px;gap:4px 20px;align-items:center}
+.relais-page .relais-sql-group .icom-keygroup-label,.relais-page .relais-sql-group .icom-sql-slider{margin:0}
+.relais-page .relais-sql-group .icom-sql-hint{grid-column:2/-1;margin:0}
+.relais-page #relais-state.is-tx{background:var(--g-tinte);color:var(--g-rot)}
+.relais-page .relais-list-card{display:flex;flex-direction:column}
+.relais-page .relais-list-card .icom-menu-body{display:flex;flex:1;flex-direction:column;min-height:460px;padding-bottom:14px}
+.relais-filter{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:14px}
+.relais-filter-spacer{flex:1 1 auto}
+.relais-filter-label{display:inline-flex;align-items:center;gap:8px;font-size:var(--s2)}
+body .relais-page .relais-maxkm{width:auto;min-width:0;padding:0 8px}
+body .relais-page .relais-filter .icom-btn.is-on{background:var(--g-tinte)!important;color:var(--g-mint)!important}
+.relais-source a{color:var(--g-tinte)}
+.relais-table-wrap{flex:1 1 0;min-height:0;margin:0 -20px;overflow:auto;border-top:var(--g-rahmen);border-bottom:var(--g-rahmen);scrollbar-width:thin;scrollbar-color:var(--g-tinte) transparent}
+.relais-table{width:100%;border-collapse:collapse;font-size:var(--s2)}
+.relais-table th{position:sticky;top:0;z-index:1;padding:8px 10px;background:var(--g-weiss);color:var(--g-tinte);font-size:var(--s1);font-weight:600;text-align:left;box-shadow:inset 0 -1px 0 var(--g-tinte)}
+.relais-table td{height:42px;padding:0 10px;border-bottom:1px solid #A9D3C3;color:var(--g-tinte);white-space:nowrap}
+.relais-table :is(td,th):first-child{padding-left:20px}.relais-table :is(td,th):last-child{padding-right:20px}
+.relais-table td.call{font-weight:700}
+.relais-table td.qth{white-space:normal}
+.relais-table .num{text-align:right}
+.relais-table tbody tr{cursor:pointer}
+.relais-table tbody tr:hover td{background:var(--g-hell)}
+.relais-table tbody tr.is-current td{background:var(--g-tinte);color:var(--g-mint)}
+.relais-page.hat-signal .relais-table tbody tr.is-current td{background:var(--g-rot);color:var(--g-tinte)}
+body .relais-table tbody tr.band-head td{height:34px;cursor:default;background:var(--g-hell);font-size:var(--s1);font-weight:700}
+@media(max-width:900px){.relais-page .relais-sql-group{grid-template-columns:minmax(0,1fr)}.relais-page .relais-sql-group .icom-sql-hint{grid-column:auto}}
+body .relais-page .vfo-seg button.is-active{background:var(--g-tinte)!important;color:var(--g-mint)!important}
+.relais-page :is(#vfo-offset,#vfo-tone){margin-left:84px}
+.relais-page #vfo-readback{flex-basis:100%;margin:0;white-space:normal;text-align:left}
+body .relais-page .vfo-scan-status.is-paused{background:none!important;box-shadow:none!important}
+body .relais-page .vfo-scan-status[hidden]{display:none}

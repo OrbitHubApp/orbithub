@@ -16,78 +16,42 @@ OrbitHub &middot; {{ t('nav.relais') }}
 
 <div class="icom relais-page" id="relais-page">
 
-<section class="icom-radio" aria-label="Relaisbetrieb">
-  <div class="icom-radio-top">
-    <span class="icom-logo">ICOM</span>
-    <span class="icom-model">IC-705</span>
-    <span class="icom-tag">FM-RELAISBETRIEB · 10 m · 2 m · 70 cm · BERLIN + UMLAND</span>
-    <span class="icom-pwr"><span class="rig-reconnect-msg" id="rig-reconnect-msg"></span><button type="button" class="rig-reconnect" id="rig-reconnect" title="WLAN-Verbindung zum IC-705 neu aufbauen (kappanhang neu starten)">⟳ Neu verbinden</button><span class="ic705-dot" id="ic705-dot"></span>POWER</span>
-  </div>
-  <div class="icom-screen relais-screen">
-    <div class="icom-statusbar">
-      <span class="icom-chip">VFO A</span>
-      <span class="icom-chip icom-chip-mode" id="relais-mode">--</span>
-      <span class="icom-chip" id="relais-state">HANDBETRIEB</span>
-      <span class="icom-statusbar-spacer"></span>
-      <span class="icom-chip icom-chip-sql" id="relais-sql" title="Rauschsperre">SQL --</span>
-      <span class="icom-clock" id="relais-clock">--:--:-- UTC</span>
-    </div>
-    <div class="icom-main-row">
+
+
+<section class="sb">
+  <div class="sb-links">
+    <div class="globus-text sb-held" id="relais-held">
       <div class="icom-satblock is-relais" id="relais-block">
         <div class="icom-sat-name"><span id="relais-name">Handbetrieb</span></div>
         <div class="icom-sat-when"><span id="relais-label">Relais wählen oder Scan starten</span></div>
         <div class="icom-sat-countdown" id="relais-rep"></div>
         <div class="icom-sat-info" id="relais-info"></div>
       </div>
-      <div class="icom-freqblock">
-        <div class="icom-main-freq">
-          <span class="ic705-radio-freq" id="relais-freq">---.---.---</span>
-          <span class="ic705-radio-unit">MHz</span>
+      <div class="globus-links">
+        <button type="button" class="globus-knopf" id="vfo-scan-start" title="Relais im gewählten Umkreis durchsuchen, bei Signal 10 s anhalten">Relais absuchen</button>
+        <select id="vfo-scan-band" class="icom-input vfo-scan-band" aria-label="Band für den Scan">
+            <option value="all">alle Bänder</option><option value="2m">nur 2 m</option><option value="70cm">nur 70 cm</option><option value="10m">nur 10 m</option><option value="6m">nur 6 m</option>
+          </select>
+      </div>
+        <div class="vfo-scan-status" id="vfo-scan-status" hidden>
+          <span class="vfo-scan-text" id="vfo-scan-text"></span>
+          <span class="vfo-scan-actions">
+            <button type="button" class="icom-btn icom-btn-small icom-btn-live" id="vfo-scan-hold" title="Auf diesem Relais bleiben (Ablage und Ton werden eingestellt)">Bleiben</button>
+            <button type="button" class="icom-btn icom-btn-small" id="vfo-scan-skip" title="Sofort zum nächsten Relais">Weiter</button>
+            <button type="button" class="icom-btn icom-btn-small" id="vfo-scan-stop">■ Stop</button>
+          </span>
         </div>
-        <div class="ic705-radio-meta" id="relais-meta">Verbinde …</div>
-      </div>
     </div>
-    <div class="icom-meter" title="S-Meter des IC-705">
-      <span class="icom-meter-label">S</span>
-      <div class="icom-meter-track">
-        <div class="icom-meter-fill" id="relais-s-fill"></div>
-        <div class="icom-meter-scale" id="relais-s-scale"></div>
-      </div>
-      <span class="icom-meter-val" id="relais-s-val">--</span>
-    </div>
-  </div>
-</section>
-
-<section class="icom-panels relais-panels">
   <div class="icom-menu" id="ic705-vfo-card">
-    <div class="icom-menu-bar"><span>Relais von Hand</span><span class="icom-menu-note" id="vfo-readback"></span></div>
+    <div class="icom-menu-bar"><span>Von Hand einstellen</span><span class="icom-menu-note" id="vfo-readback"></span></div>
     <div class="icom-menu-body">
-      <p class="icom-hint vfo-intro">Relais aus der Liste wählen oder Frequenz, Ablage und Ton frei einstellen. Beendet Doppler und Live-Beobachtung auf der Seite Satelliten-Betrieb.</p>
+      <p class="icom-hint vfo-intro">Relais aus der Liste wählen oder Frequenz, Ablage und Ton frei einstellen. Beendet Automatik und Doppler im Satelliten-Betrieb.</p>
       <form id="vfo-form" autocomplete="off">
-        <div class="icom-field">
-          <span class="icom-field-label">Umkreis</span>
-          <select id="vfo-maxkm" class="icom-input relais-km-select" aria-label="Umkreis für Relaisauswahl und Scan"><option value="50">50 km</option><option value="100" selected>100 km</option><option value="150">150 km</option><option value="200">200 km</option><option value="250">250 km</option><option value="300">300 km</option><option value="350">350 km</option><option value="400">400 km</option><option value="450">450 km</option><option value="500">500 km</option><option value="0">alle</option></select>
-        </div>
         <div class="icom-field">
           <span class="icom-field-label">Relais</span>
           <select id="vfo-relais" class="icom-input"><option value="">– aus der Liste wählen –</option></select>
         </div>
         <p class="icom-hint vfo-relais-info" id="vfo-relais-info" hidden></p>
-        <div class="icom-field">
-          <span class="icom-field-label">Scan</span>
-          <select id="vfo-scan-band" class="icom-input vfo-scan-band" aria-label="Band für den Scan">
-            <option value="all">alle Bänder</option><option value="2m">nur 2 m</option><option value="70cm">nur 70 cm</option><option value="10m">nur 10 m</option><option value="6m">nur 6 m</option>
-          </select>
-          <button type="button" class="icom-btn" id="vfo-scan-start" title="Relais im gewählten Umkreis durchsuchen, bei Signal 10 s anhalten">⟳ Scan</button>
-        </div>
-        <div class="vfo-scan-status" id="vfo-scan-status" hidden>
-          <span class="vfo-scan-text" id="vfo-scan-text"></span>
-          <span class="vfo-scan-actions">
-            <button type="button" class="icom-btn icom-btn-small icom-btn-live" id="vfo-scan-hold" title="Auf diesem Relais bleiben (Ablage und Ton werden eingestellt)">📌 Bleiben</button>
-            <button type="button" class="icom-btn icom-btn-small" id="vfo-scan-skip" title="Sofort zum nächsten Relais">⏭ Weiter</button>
-            <button type="button" class="icom-btn icom-btn-small" id="vfo-scan-stop">■ Stop</button>
-          </span>
-        </div>
         <div class="icom-field">
           <span class="icom-field-label">RX MHz</span>
           <input type="text" inputmode="decimal" id="vfo-freq" class="icom-input" placeholder="z. B. 439.075">
@@ -113,17 +77,6 @@ OrbitHub &middot; {{ t('nav.relais') }}
           </span>
           <select id="vfo-tone" class="icom-input vfo-tone"><option value="67.0">67,0 Hz</option><option value="69.3">69,3 Hz</option><option value="71.9">71,9 Hz</option><option value="74.4">74,4 Hz</option><option value="77.0">77,0 Hz</option><option value="79.7">79,7 Hz</option><option value="82.5">82,5 Hz</option><option value="85.4">85,4 Hz</option><option value="88.5" selected>88,5 Hz</option><option value="91.5">91,5 Hz</option><option value="94.8">94,8 Hz</option><option value="97.4">97,4 Hz</option><option value="100.0">100,0 Hz</option><option value="103.5">103,5 Hz</option><option value="107.2">107,2 Hz</option><option value="110.9">110,9 Hz</option><option value="114.8">114,8 Hz</option><option value="118.8">118,8 Hz</option><option value="123.0">123,0 Hz</option><option value="127.3">127,3 Hz</option><option value="131.8">131,8 Hz</option><option value="136.5">136,5 Hz</option><option value="141.3">141,3 Hz</option><option value="146.2">146,2 Hz</option><option value="151.4">151,4 Hz</option><option value="156.7">156,7 Hz</option><option value="159.8">159,8 Hz</option><option value="162.2">162,2 Hz</option><option value="165.5">165,5 Hz</option><option value="167.9">167,9 Hz</option><option value="171.3">171,3 Hz</option><option value="173.8">173,8 Hz</option><option value="177.3">177,3 Hz</option><option value="179.9">179,9 Hz</option><option value="183.5">183,5 Hz</option><option value="186.2">186,2 Hz</option><option value="189.9">189,9 Hz</option><option value="192.8">192,8 Hz</option><option value="196.6">196,6 Hz</option><option value="199.5">199,5 Hz</option><option value="203.5">203,5 Hz</option><option value="206.5">206,5 Hz</option><option value="210.7">210,7 Hz</option><option value="218.1">218,1 Hz</option><option value="225.7">225,7 Hz</option><option value="229.1">229,1 Hz</option><option value="233.6">233,6 Hz</option><option value="241.8">241,8 Hz</option><option value="250.3">250,3 Hz</option><option value="254.1">254,1 Hz</option></select>
         </div>
-        <div class="icom-keygroup relais-sql-group" id="relais-sql-group">
-          <div class="icom-keygroup-label">SQL · RAUSCHSPERRE <b id="relais-sql-val">--</b></div>
-          <input type="range" id="relais-sql-slider" class="icom-sql-slider" min="0" max="1000" step="1" value="0" aria-label="Rauschsperre">
-          <div class="icom-keygrid icom-keygrid-4">
-            <button type="button" class="icom-key" data-sql="open" title="Rauschsperre ganz offen (Rauschen hörbar)">OFFEN</button>
-            <button type="button" class="icom-key" data-sql="-1" title="eine Stufe empfindlicher">−</button>
-            <button type="button" class="icom-key" data-sql="+1" title="eine Stufe strenger">+</button>
-            <button type="button" class="icom-key" data-sql="auto" title="Rauschen messen und die Sperre knapp darüber setzen (Relais darf gerade nicht senden!)">AUTO</button>
-          </div>
-          <div class="icom-sql-hint" id="relais-sql-hint">Links feinfühlig: die ersten Stufen öffnen schon bei leisen Signalen.</div>
-        </div>
         <p class="icom-hint" id="vfo-tx-hint"></p>
         <div class="icom-field">
           <button type="submit" class="icom-btn icom-btn-live" id="vfo-apply">▶ Einstellen</button>
@@ -133,6 +86,54 @@ OrbitHub &middot; {{ t('nav.relais') }}
       <p class="rig-control-error" id="vfo-error" hidden></p>
     </div>
   </div>
+  </div>
+  <div class="sb-rechts">
+<section class="icom-radio" aria-label="Relaisbetrieb">
+  <div class="icom-radio-top">
+    <span class="icom-model">IC-705</span>
+    <span class="icom-pwr"><span class="rig-reconnect-msg" id="rig-reconnect-msg"></span><button type="button" class="rig-reconnect" id="rig-reconnect" title="WLAN-Verbindung zum IC-705 neu aufbauen (kappanhang neu starten)">⟳ Neu verbinden</button><span class="ic705-dot" id="ic705-dot"></span>POWER</span>
+  </div>
+  <div class="icom-screen relais-screen">
+    <div class="icom-statusbar">
+      <span class="icom-chip">VFO A</span>
+      <span class="icom-chip icom-chip-mode" id="relais-mode">--</span>
+      <span class="icom-chip" id="relais-state">HANDBETRIEB</span>
+      <span class="icom-statusbar-spacer"></span>
+      <span class="icom-chip icom-chip-sql" id="relais-sql" title="Rauschsperre">SQL --</span>
+      <span class="icom-clock" id="relais-clock">--:--:-- UTC</span>
+    </div>
+    <div class="icom-main-row">
+      <div class="icom-freqblock">
+        <div class="icom-main-freq">
+          <span class="ic705-radio-freq" id="relais-freq">---.---.---</span>
+          <span class="ic705-radio-unit">MHz</span>
+        </div>
+        <div class="ic705-radio-meta" id="relais-meta">Verbinde …</div>
+      </div>
+    </div>
+    <div class="icom-meter" title="S-Meter des IC-705">
+      <span class="icom-meter-label">S</span>
+      <div class="icom-meter-track">
+        <div class="icom-meter-fill" id="relais-s-fill"></div>
+        <div class="icom-meter-scale" id="relais-s-scale"></div>
+      </div>
+      <span class="icom-meter-val" id="relais-s-val">--</span>
+    </div>
+  </div>
+  <div class="icom-keys relais-keys">
+        <div class="icom-keygroup relais-sql-group" id="relais-sql-group">
+          <div class="icom-keygroup-label">Rauschsperre <b id="relais-sql-val">--</b></div>
+          <input type="range" id="relais-sql-slider" class="icom-sql-slider" min="0" max="1000" step="1" value="0" aria-label="Rauschsperre">
+          <div class="icom-keygrid icom-keygrid-4">
+            <button type="button" class="icom-key" data-sql="open" title="Rauschsperre ganz offen (Rauschen hörbar)">OFFEN</button>
+            <button type="button" class="icom-key" data-sql="-1" title="eine Stufe empfindlicher">−</button>
+            <button type="button" class="icom-key" data-sql="+1" title="eine Stufe strenger">+</button>
+            <button type="button" class="icom-key" data-sql="auto" title="Rauschen messen und die Sperre knapp darüber setzen (Relais darf gerade nicht senden!)">AUTO</button>
+          </div>
+          <div class="icom-sql-hint" id="relais-sql-hint">Links feinfühlig: die ersten Stufen öffnen schon bei leisen Signalen.</div>
+        </div>
+  </div>
+</section>
   <div class="icom-menu relais-list-card">
     <div class="icom-menu-bar"><span>Relaisliste</span><span class="icom-menu-note" id="relais-count"></span></div>
     <div class="icom-menu-body">
@@ -160,35 +161,12 @@ OrbitHub &middot; {{ t('nav.relais') }}
       <p class="icom-hint relais-source" id="relais-source"></p>
     </div>
   </div>
+  </div>
 </section>
 </div>
 
 {% include "_icom_style.html" %}
-<style>
-.relais-page .relais-screen { margin-top: 4px; }
-.relais-page .relais-sql-group { margin: 6px 0 4px; }
-.relais-page #relais-state.is-tx { background: #C9302C; border-color: #C9302C; color: #FFFFFF; }
-.relais-page .relais-sql-group .icom-keygrid-4 { grid-template-columns: repeat(4, 1fr); }
-.relais-panels { grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr); }
-@media (max-width: 1100px) { .relais-panels { grid-template-columns: 1fr; } }
-.relais-filter { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 10px; }
-.relais-filter-spacer { flex: 1 1 auto; }
-.relais-filter-label { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--icom-dim); }
-.relais-page .relais-maxkm { width: auto; min-width: 0; padding: 3px 6px; }
-.relais-source a { color: var(--icom-amber); }
-.relais-filter .is-on { border-color: var(--icom-amber); background: var(--icom-amber); color: #0B3333; }
-.relais-table-wrap { max-height: 520px; overflow: auto; border: 1px solid #115454; border-radius: 3px; }
-.relais-table { width: 100%; border-collapse: collapse; font-size: 13px; }
-.relais-table th { position: sticky; top: 0; background: #0C3D3D; color: var(--icom-dim); text-align: left; font-weight: 600; font-size: 13px; letter-spacing: 0.08em; text-transform: uppercase; padding: 7px 8px; border-bottom: 1px solid #115454; }
-.relais-table td { padding: 6px 8px; border-bottom: 1px solid #0E4242; color: var(--icom-text); white-space: nowrap; }
-.relais-table td.call { font-family: Archivo, "Helvetica Neue", sans-serif; font-weight: 700; color: var(--icom-amber); }
-.relais-table td.qth { white-space: normal; }
-.relais-table .num { text-align: right; font-family: Archivo, "Helvetica Neue", sans-serif; }
-.relais-table tbody tr { cursor: pointer; }
-.relais-table tbody tr:hover td { background: rgba(159, 220, 195, 0.07); }
-.relais-table tbody tr.is-current td { background: rgba(159, 220, 195, 0.16); }
-.relais-table tr.band-head td { cursor: default; background: #0A3030; color: var(--icom-dim); font-size: 13px; letter-spacing: 0.12em; text-transform: uppercase; }
-</style>
+<link rel="stylesheet" href="{{ url_for('static', path='css/satbetrieb.css') }}?v={{ version }}-sb3">
 
 <script>
 (function () {
@@ -477,7 +455,7 @@ OrbitHub &middot; {{ t('nav.relais') }}
         name: r.call, tag: st.state === "paused" ? "Signal" : "Scan",
         label: r.qth + " · " + r.dist_km + " km ·", freq: de(r.rx_mhz, 4) + " MHz FM",
         repeater: st.state === "paused" ? (st.resume_in > 0 ? "weiter in " + Math.ceil(st.resume_in) + " s" : "Durchgang läuft") : "Scan " + (st.index + 1) + "/" + st.channels,
-        info: st.state === "paused" ? "📌 Bleiben im Handbetrieb-Feld hält das Relais" : "",
+        info: st.state === "paused" ? "„Bleiben“ hält dieses Relais" : "",
       };
     }
     if (!active && scanWasActive) {
@@ -569,7 +547,7 @@ OrbitHub &middot; {{ t('nav.relais') }}
     var match = m && (onTx || m.tag === "Scan" || m.tag === "Signal" || (lastHz && Math.abs((m.freq_hz || 0) - lastHz) < 1000));
     var rxHz = onTx ? m.freq_hz : lastHz;
     $("relais-name").textContent = match ? (m.name || "Handbetrieb") : "Handbetrieb";
-    $("relais-label").textContent = match ? (m.label || "") : "frei eingestellt";
+    $("relais-label").textContent = match ? (m.label || "").replace(/\s*·\s*$/, "") : "frei eingestellt";
     $("relais-rep").textContent = match ? (m.repeater || "") : "";
     $("relais-info").textContent = match ? (m.info || "") : "";
     $("relais-state").textContent = onTx ? "TX" : (match && m.tag ? m.tag.toUpperCase() : "HANDBETRIEB");
@@ -585,6 +563,8 @@ OrbitHub &middot; {{ t('nav.relais') }}
       if (!d.ok) { $("relais-s-fill").style.width = "0"; $("relais-s-val").textContent = "--"; $("relais-sql").textContent = "SQL --"; return; }
       $("relais-s-fill").style.width = Math.min(100, d.s_raw / FULL * 100) + "%";
       $("relais-s-val").textContent = sText(d.s_raw);
+      // Rot = hier spricht gerade jemand (Sperre geschlossen gestellt und durch ein Signal geoeffnet)
+      $("relais-page").classList.toggle("hat-signal", !!(d.sql_open && d.sql_raw > 0));
       sqlRaw = d.sql_raw;
       if (window.relaisSqlFeed) { window.relaisSqlFeed(d); }
       $("relais-sql").textContent = (d.sql_open ? "SQL OFFEN" : "SQL ZU") + " " + d.sql_raw;

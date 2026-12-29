@@ -16,10 +16,54 @@ OrbitHub &middot; {{ t('nav.digital') }}
 
 <div class="dg" id="dg" data-call="{{ callsign }}" data-grid="{{ locator }}">
 
+<div class="sb dg-raster">
+  <div class="sb-links">
+    <div class="globus-text sb-held" id="dg-held">
+      <h2 id="dg-h-titel"></h2>
+      <div class="globus-zeit" id="dg-h-zeit">&nbsp;</div>
+        <div class="dg-cycle">
+          <div class="dg-cycle-label" id="dg-cycle-label">Periode</div>
+          <div class="dg-cycle-bar"><span id="dg-cycle-fill"></span></div>
+          <div class="dg-cycle-info" id="dg-cycle-info">–</div>
+        </div>
+      <div class="globus-links">
+        <button type="button" class="globus-knopf" id="dg-h-halt">Senden abbrechen</button>
+        <button type="button" class="globus-knopf" id="dg-start">Empfang starten</button>
+        <button type="button" class="globus-knopf leise" id="dg-stop">Stop</button>
+      </div>
+      <div class="dg-msg" id="dg-msg" hidden></div>
+    </div>
+    <section class="dg-card dg-wahl" aria-label="Betriebsart und Band">
+      <div class="dg-card-head"><span class="dg-card-title">Betriebsart und Band</span></div>
+    <div class="dg-keys">
+      <div>
+        <div class="dg-keylabel">Betriebsart</div>
+        <div class="dg-keygrid dg-keygrid-3" id="dg-modes">
+          <button type="button" class="dg-key" data-mode="FT8">FT8</button>
+          <button type="button" class="dg-key" data-mode="FT4">FT4</button>
+          <button type="button" class="dg-key" data-mode="WSPR">WSPR</button>
+        </div>
+      </div>
+      <div>
+        <div class="dg-keylabel">Band</div>
+        <div class="dg-keygrid dg-keygrid-4" id="dg-bands"></div>
+      </div>
+    </div>
+    </section>
+    <section class="dg-card" aria-label="Weitermelden">
+      <div class="dg-card-head"><span class="dg-card-title">Gehörtes weitermelden</span></div>
+      <div class="dg-uploads">
+        <label><input type="checkbox" id="dg-up-psk"> PSK Reporter <small id="dg-up-psk-n"></small></label>
+        <label><input type="checkbox" id="dg-up-wspr"> WSPRnet <small id="dg-up-wspr-n"></small></label>
+        <div class="dg-hint">Gemeldet wird als <b>{{ callsign }}</b> / {{ locator }} – nur, wenn der IC-705 wirklich auf der Frequenz steht.</div>
+        <a class="dg-hint dg-link" id="dg-psk-map" target="_blank" rel="noopener" href="https://pskreporter.info/pskmap.html?preset&callsign={{ callsign }}&timerange=3600&hidelight=1&hideunrec=1">Karte: Wer wurde gehört? ↗</a>
+      </div>
+    </section>
+  </div>
+  <div class="sb-rechts">
 <section class="dg-console" aria-label="Digimode-Steuerung">
   <div class="dg-top">
-    <span class="dg-brand">DIGITAL</span>
-    <span class="dg-sub">FT8 · FT4 · WSPR · IC-705 · WSJT-X-Decoder</span>
+    <span class="dg-brand">IC-705</span>
     <span class="dg-top-spacer"></span>
     <span class="dg-led" id="dg-led" title="Digimode-Dienst"></span>
     <span class="rig-reconnect-msg" id="rig-reconnect-msg"></span><button type="button" class="rig-reconnect" id="rig-reconnect" title="WLAN-Verbindung zum IC-705 neu aufbauen (kappanhang neu starten)">⟳ Neu verbinden</button>
@@ -50,11 +94,6 @@ OrbitHub &middot; {{ t('nav.digital') }}
             <div class="dg-meter-note" id="dg-m-note">Messwerte erscheinen beim Senden</div>
           </div>
         </div>
-        <div class="dg-cycle">
-          <div class="dg-cycle-label" id="dg-cycle-label">Periode</div>
-          <div class="dg-cycle-bar"><span id="dg-cycle-fill"></span></div>
-          <div class="dg-cycle-info" id="dg-cycle-info">–</div>
-        </div>
       </div>
 
       <div class="dg-qsobig" id="dg-qsobig" hidden>
@@ -71,36 +110,41 @@ OrbitHub &middot; {{ t('nav.digital') }}
         <div class="dg-qb-tx" id="dg-qb-tx"></div>
       </div>
       <div class="dg-last" id="dg-last"></div>
-      <div class="dg-msg" id="dg-msg" hidden></div>
     </div>
 
-    <div class="dg-keys">
-      <div>
-        <div class="dg-keylabel">Betriebsart</div>
-        <div class="dg-keygrid dg-keygrid-3" id="dg-modes">
-          <button type="button" class="dg-key" data-mode="FT8">FT8</button>
-          <button type="button" class="dg-key" data-mode="FT4">FT4</button>
-          <button type="button" class="dg-key" data-mode="WSPR">WSPR</button>
-        </div>
-      </div>
-      <div>
-        <div class="dg-keylabel">Band</div>
-        <div class="dg-keygrid dg-keygrid-4" id="dg-bands"></div>
-      </div>
-      <div class="dg-keygrid dg-keygrid-2">
-        <button type="button" class="dg-key dg-key-go" id="dg-start">▶ Empfang</button>
-        <button type="button" class="dg-key dg-key-stop" id="dg-stop">■ Stop</button>
-      </div>
-      <div class="dg-uploads">
-        <label><input type="checkbox" id="dg-up-psk"> PSK Reporter <small id="dg-up-psk-n"></small></label>
-        <label><input type="checkbox" id="dg-up-wspr"> WSPRnet <small id="dg-up-wspr-n"></small></label>
-        <div class="dg-hint">Gemeldet wird als <b>{{ callsign }}</b> / {{ locator }} – nur, wenn der IC-705 wirklich auf der Frequenz steht.</div>
-        <a class="dg-hint dg-link" id="dg-psk-map" target="_blank" rel="noopener" href="https://pskreporter.info/pskmap.html?preset&callsign={{ callsign }}&timerange=3600&hidelight=1&hideunrec=1">Karte: Wer wurde gehört? ↗</a>
-      </div>
-    </div>
   </div>
 </section>
-
+<section class="dg-card dg-wf" aria-label="Wasserfall">
+  <div class="dg-card-head">
+    <span class="dg-card-title">Wasserfall, NF 0–3 kHz</span>
+    <span class="dg-wf-ctl">Pegel <input type="range" id="dg-wf-gain" min="-130" max="-60" step="1" value="-110"></span>
+    <button type="button" class="dg-btn" id="dg-wf-toggle">▶ Wasserfall an</button>
+  </div>
+  <div class="dg-wf-scale" id="dg-wf-scale"></div>
+  <canvas class="dg-wf-canvas" id="dg-wf-canvas" height="140"></canvas>
+  <div class="dg-wf-marks" id="dg-wf-marks"></div>
+  <div class="dg-hint" id="dg-wf-error" hidden></div>
+</section>
+  </div>
+</div>
+<div class="dg-paar">
+<section class="dg-card" aria-label="Dekodierungen">
+  <div class="dg-card-head">
+    <span class="dg-card-title" id="dg-list-title">Bandaktivität</span>
+    <span class="dg-stats" id="dg-stats"></span>
+    <span class="dg-spacer"></span>
+    <label class="dg-filter"><input type="checkbox" id="dg-only-cq"> nur CQ</label>
+    <button type="button" class="dg-btn" id="dg-clear">Liste leeren</button>
+  </div>
+  <div class="dg-table-wrap">
+    <table class="dg-table" id="dg-table">
+      <thead id="dg-thead"></thead>
+      <tbody id="dg-tbody"></tbody>
+    </table>
+    <div class="dg-empty" id="dg-empty">Noch keine Dekodierungen.</div>
+  </div>
+</section>
+  <div class="dg-spalte">
 <section class="dg-card dg-tx" id="dg-tx" aria-label="Senden">
   <div class="dg-card-head">
     <span class="dg-card-title dg-tx-title">Senden</span>
@@ -148,254 +192,24 @@ OrbitHub &middot; {{ t('nav.digital') }}
     </div>
   </div>
   <div class="dg-msg" id="dg-tx-err" hidden></div>
-  <div class="dg-log">
-    <div class="dg-log-head">Logbuch · letzte 10 <span id="dg-log-n"></span> · <a href="/api/digital/log.adi" download>ADIF herunterladen</a></div>
-    <table class="dg-table" id="dg-log-table"></table>
-  </div>
 </section>
+<section class="dg-card" aria-label="Logbuch">
+  <div class="dg-card-head"><span class="dg-card-title">Logbuch, letzte 10</span><span class="dg-stats" id="dg-log-n"></span><span class="dg-spacer"></span><a href="/api/digital/log.adi" download>ADIF herunterladen</a></div>
+  <div class="dg-table-wrap"><table class="dg-table" id="dg-log-table"></table></div>
+</section>
+  </div>
+</div>
 
-<section class="dg-card dg-wf" aria-label="Wasserfall">
-  <div class="dg-card-head">
-    <span class="dg-card-title">Wasserfall, NF 0–3 kHz</span>
-    <span class="dg-wf-ctl">Pegel <input type="range" id="dg-wf-gain" min="-130" max="-60" step="1" value="-110"></span>
-    <button type="button" class="dg-btn" id="dg-wf-toggle">▶ Wasserfall an</button>
-  </div>
-  <div class="dg-wf-scale" id="dg-wf-scale"></div>
-  <canvas class="dg-wf-canvas" id="dg-wf-canvas" height="140"></canvas>
-  <div class="dg-wf-marks" id="dg-wf-marks"></div>
-  <div class="dg-hint" id="dg-wf-error" hidden></div>
-</section>
 
-<section class="dg-card" aria-label="Dekodierungen">
-  <div class="dg-card-head">
-    <span class="dg-card-title" id="dg-list-title">BANDAKTIVITÄT</span>
-    <span class="dg-stats" id="dg-stats"></span>
-    <span class="dg-spacer"></span>
-    <label class="dg-filter"><input type="checkbox" id="dg-only-cq"> nur CQ</label>
-    <button type="button" class="dg-btn" id="dg-clear">Liste leeren</button>
-  </div>
-  <div class="dg-table-wrap">
-    <table class="dg-table" id="dg-table">
-      <thead id="dg-thead"></thead>
-      <tbody id="dg-tbody"></tbody>
-    </table>
-    <div class="dg-empty" id="dg-empty">Noch keine Dekodierungen.</div>
-  </div>
-</section>
+
+
+
+
 
 </div>
 
-<style>
-.dg {
-  --dg-case: #0C3A3A; --dg-case-hi: #0F4B4B; --dg-screen: #072323; --dg-line: #104D4D;
-  --dg-text: #ECF6F2; --dg-dim: #BEE0D2; --dg-amber: #9FDCC3; --dg-green: #63DB77;
-  --dg-red: #FF4C4C; --dg-cyan: #9FDCC3;
-  --dg-mono: Archivo, "Helvetica Neue", sans-serif;
-}
-.dg [hidden] { display: none !important; }
-.dg-console {
-  background: linear-gradient(180deg, var(--dg-case-hi) 0%, var(--dg-case) 22%, #092A2A 100%);
-  border: 1px solid rgba(159, 220, 195, 0.35); border-radius: 3px; padding: 12px 16px 16px; margin-bottom: 1.1rem;
-  box-shadow: 0 1px 0 rgba(8, 38, 38, 0.1) inset, 0 16px 36px rgba(6, 27, 27, 0.4);
-}
-.dg-top { display: flex; align-items: baseline; gap: 0.8em; flex-wrap: wrap; padding: 2px 4px 10px; }
-.dg-brand { font-weight: 800; font-style: italic; letter-spacing: 0.12em; color: var(--dg-amber); font-size: 18px; }
-.dg-sub { font-size: 13px; letter-spacing: 0.14em; color: var(--dg-dim); }
-.dg-top-spacer, .dg-spacer { flex: 1; }
-.dg-led { width: 9px; height: 9px; border-radius: 50%; background: #105050; align-self: center; }
-.dg-led.is-ok { background: var(--dg-green); box-shadow: 0 0 6px var(--dg-green); }
-.dg-led.is-bad { background: var(--dg-red); box-shadow: 0 0 6px var(--dg-red); }
-.dg-top-label { font-size: 13px; letter-spacing: 0.1em; color: var(--dg-dim); }
-.dg-face { display: grid; grid-template-columns: minmax(0, 1fr) 270px; gap: 16px; }
-@media (max-width: 980px) { .dg-face { grid-template-columns: 1fr; } }
-.dg-screen {
-  background: radial-gradient(ellipse at 50% -20%, #0A3131 0%, var(--dg-screen) 60%);
-  border: 3px solid #104D4D; border-radius: 3px; box-shadow: 0 0 0 1px #0C3D3D, inset 0 0 30px rgba(6, 27, 27, 0.8);
-  padding: 8px 12px 12px; color: var(--dg-text); min-width: 0;
-}
-.dg-statusbar { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; padding-bottom: 6px; border-bottom: 1px solid var(--dg-line); }
-.dg-chip { font-family: Archivo, "Helvetica Neue", sans-serif; font-size: 13px; font-weight: 700; letter-spacing: 0.05em; padding: 1px 7px; border-radius: 3px; border: 1px solid #1C8787; background: #0A3030; color: #EAF5F0; }
-.dg-chip-mode { background: var(--dg-amber); border-color: var(--dg-amber); color: #0B3333; min-width: 3.4em; text-align: center; }
-.dg-chip.is-ok { color: var(--dg-green); border-color: var(--dg-green); background: rgba(99, 219, 119, 0.12); }
-.dg-chip.is-bad { color: var(--dg-red); border-color: var(--dg-red); background: rgba(255, 76, 76, 0.12); }
-.dg-chip.is-run { color: var(--dg-cyan); border-color: var(--dg-cyan); background: rgba(159, 220, 195, 0.14); }
-.dg-clock { font-family: Archivo, "Helvetica Neue", sans-serif; font-size: 13px; color: var(--dg-dim); font-variant-numeric: tabular-nums; }
-.dg-main { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px 28px; padding: 14px 4px 4px; }
-.dg-freq { font-family: Archivo, "Helvetica Neue", sans-serif; font-weight: 700; font-variant-numeric: tabular-nums; font-size: clamp(2.2rem, 5.4vw, 3.5rem); line-height: 1; color: #F1F8F5; text-shadow: 0 0 10px rgba(241, 250, 245, 0.25); }
-.dg.is-stopped .dg-freq { color: #A6D4C1; text-shadow: none; }
-.dg-freq-unit { font-size: 13px; color: var(--dg-dim); text-align: right; margin-top: 4px; }
-.dg-cycle { flex: 1 1 240px; max-width: 420px; }
-.dg-meters { margin-top: 10px; display: grid; gap: 4px; min-width: 300px; }
-.dg-meter { display: grid; grid-template-columns: 2.6em minmax(0, 1fr) 5.2em; gap: 8px; align-items: center; font-family: Archivo, "Helvetica Neue", sans-serif; font-size: 13px; color: var(--dg-dim); }
-.dg-meter-k { letter-spacing: 0.08em; }
-.dg-meter-bar { position: relative; height: 9px; border-radius: 2px; background: #092C2C; border: 1px solid #104E4E; overflow: hidden; }
-.dg-meter-bar i { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: linear-gradient(90deg, #9FDCC3, var(--dg-cyan)); transition: width 0.25s; }
-.dg-meter-bar.is-alc i { background: linear-gradient(90deg, #48D45F, var(--dg-green)); }
-.dg-meter-bar.is-alc.is-hot i { background: linear-gradient(90deg, #F2C14E, var(--dg-red)); }
-.dg-meter-bar.is-swr i { background: linear-gradient(90deg, #48D45F, var(--dg-green)); }
-.dg-meter-bar.is-swr.is-warn i { background: linear-gradient(90deg, #F2C14E, var(--dg-amber)); }
-.dg-meter-bar.is-swr.is-hot i { background: linear-gradient(90deg, #F2C14E, var(--dg-red)); }
-.dg-meter-v { text-align: right; color: #EAF5F0; font-variant-numeric: tabular-nums; }
-.dg-meters.is-idle .dg-meter-v, .dg-meters.is-idle .dg-meter-bar i { opacity: 0.45; }
-.dg-meter-note { font-size: 13px; color: #9DD0BB; text-align: right; }
-.dg-meters.is-live .dg-meter-note { color: var(--dg-red); }
-.dg-qsobig { margin-top: 12px; padding: 10px 14px; border-radius: 3px; border: 1px solid rgba(255, 76, 76, 0.45); background: linear-gradient(90deg, rgba(255, 76, 76, 0.12), rgba(255, 76, 76, 0.03)); display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "call info rst" "state state state" "tx tx tx"; gap: 4px 18px; align-items: center; }
-.dg-qsobig.is-done { border-color: rgba(99, 219, 119, 0.5); background: linear-gradient(90deg, rgba(99, 219, 119, 0.12), rgba(99, 219, 119, 0.03)); }
-.dg-qb-call { grid-area: call; font-family: Archivo, "Helvetica Neue", sans-serif; font-weight: 700; font-size: clamp(1.8rem, 4vw, 2.8rem); color: #F1F8F5; letter-spacing: 0.04em; line-height: 1; transition: color 0.3s; }
-.dg-qb-call.is-connected { color: #F2C14E; text-shadow: 0 0 18px rgba(242, 193, 78, 0.35); }
-.dg-qb-info { grid-area: info; min-width: 0; }
-.dg-qb-country { font-size: 18px; font-weight: 700; color: #F2C14E; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.dg-qb-dist { font-family: Archivo, "Helvetica Neue", sans-serif; font-size: 13px; color: #E3F2EC; }
-.dg-qb-rst { grid-area: rst; display: flex; gap: 16px; }
-.dg-qb-rst div { display: flex; flex-direction: column; align-items: center; }
-.dg-qb-rst span { font-size: 13px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--dg-dim); }
-.dg-qb-rst b { font-family: Archivo, "Helvetica Neue", sans-serif; font-size: 24px; color: #F1F8F5; }
-.dg-qb-tx { grid-area: tx; margin-top: 4px; padding: 5px 10px; border-radius: 3px; background: #072121; border: 1px solid #187474; font-family: Archivo, "Helvetica Neue", sans-serif; font-size: 18px; color: #D9ECE4; letter-spacing: 0.04em; }
-.dg-qb-tx b { font-size: 13px; letter-spacing: 0.14em; color: #C4E3D6; font-weight: 600; margin-right: 10px; }
-.dg-qb-tx.is-live { border-color: #FF4D4D; color: #F1F8F5; }
-.dg-qb-tx.is-live b { color: #FF4D4D; }
-.dg-qb-state { grid-area: state; font-family: Archivo, "Helvetica Neue", sans-serif; font-size: 13px; color: var(--dg-amber); }
-.dg-cycle-label { font-size: 13px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--dg-cyan); }
-.dg-cycle-bar { height: 10px; border-radius: 3px; background: #092D2D; border: 1px solid #104E4E; overflow: hidden; margin: 4px 0; }
-.dg-cycle-bar span { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #9FDCC3, var(--dg-cyan)); }
-.dg-cycle-bar.is-decoding span { background: linear-gradient(90deg, #F2C14E, var(--dg-amber)); }
-.dg-cycle-info { font-family: Archivo, "Helvetica Neue", sans-serif; font-size: 13px; color: #E3F2EC; }
-.dg-last { margin-top: 12px; border-top: 1px solid var(--dg-line); padding-top: 8px; font-family: Archivo, "Helvetica Neue", sans-serif; font-size: 15px; min-height: 7.5em; }
-.dg-last-head { font-size: 13px; letter-spacing: 0.14em; color: var(--dg-cyan); text-transform: uppercase; margin-bottom: 4px; font-family: inherit; }
-.dg-last-row { display: grid; grid-template-columns: 3.2em 4.2em minmax(0, 1fr) 17em; gap: 10px; color: #EBF5F1; white-space: nowrap; }
-.dg-last-row span:last-child { text-align: right; color: var(--dg-dim); }
-.dg-last-row .m { overflow: hidden; text-overflow: ellipsis; }
-.dg-last-row.is-cq .m { color: var(--dg-green); }
-.dg-last-row.is-me .m { color: #FF7171; font-weight: 700; }
-.dg-last-row.is-worked .m { color: #FF4D4D; }
-.dg-last-empty { color: #B0D9C8; font-size: 13px; }
-.dg-last-row[data-seq] { cursor: pointer; border-radius: 3px; }
-.dg-last-row[data-seq]:hover { background: rgba(159, 220, 195, 0.08); }
-.dg-msg { margin-top: 8px; font-size: 13px; color: #FF6565; }
-.dg-msg.is-info { color: #E3F2EC; }
-.dg-keys { display: flex; flex-direction: column; gap: 10px; }
-.dg-keylabel { font-size: 13px; letter-spacing: 0.16em; color: var(--dg-dim); margin: 0 0 4px 2px; }
-.dg-keygrid { display: grid; gap: 6px; }
-.dg-keygrid-2 { grid-template-columns: repeat(2, 1fr); }
-.dg-keygrid-3 { grid-template-columns: repeat(3, 1fr); }
-.dg-keygrid-4 { grid-template-columns: repeat(4, 1fr); }
-.dg-key {
-  position: relative; padding: 9px 2px 7px; border-radius: 3px; cursor: pointer; font: inherit; font-size: 13px; font-weight: 700; letter-spacing: 0.04em; color: #EBF5F1;
-  background: linear-gradient(180deg, #135C5C 0%, #0F4B4B 55%, #0E4444 100%); border: 1px solid #104D4D;
-  box-shadow: 0 1px 0 rgba(8, 38, 38, 0.18) inset, 0 2px 0 #061D1D, 0 3px 6px rgba(6, 27, 27, 0.35);
-}
-.dg-key::before { content: ""; position: absolute; left: 30%; right: 30%; top: 3px; height: 2px; border-radius: 2px; background: #0B3636; }
-.dg-key:hover:not(:disabled) { background: linear-gradient(180deg, #166A6A 0%, #104E4E 55%, #0F4848 100%); }
-.dg-key:disabled { opacity: 0.35; cursor: default; }
-.dg-key.is-active::before { background: var(--dg-amber); box-shadow: 0 0 6px var(--dg-amber); }
-.dg-key.is-active { color: #F1F8F5; }
-.dg-key-go { color: #92E6A0; }
-.dg-key-go.is-active::before { background: var(--dg-green); box-shadow: 0 0 6px var(--dg-green); }
-.dg-key-stop { color: #FF7878; }
-.dg-uploads { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--dg-text); }
-.dg-uploads label { display: flex; align-items: center; gap: 6px; cursor: pointer; }
-.dg-uploads input { accent-color: var(--dg-amber); }
-.dg-uploads small { color: var(--dg-dim); font-family: Archivo, "Helvetica Neue", sans-serif; }
-.dg-hint { font-size: 13px; color: var(--dg-dim); line-height: 1.35; }
-.dg-link { color: var(--dg-cyan); text-decoration: none; }
-.dg-card { background: rgba(8, 39, 39, 0.75); border: 1px solid rgba(117, 189, 159, 0.31); border-radius: 3px; padding: 10px 14px 12px; margin-bottom: 1.1rem; }
-.dg-card-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding-bottom: 8px; }
-.dg-card-title { font-size: 13px; font-weight: 700; letter-spacing: 0.14em; color: var(--dg-cyan); }
-.dg-stats { font-size: 13px; color: var(--dg-dim); }
-.dg-filter { font-size: 13px; color: var(--dg-text); display: flex; gap: 5px; align-items: center; }
-.dg-btn { font: inherit; font-size: 13px; padding: 4px 10px; border-radius: 3px; border: 1px solid #135C5C; background: #0A3333; color: #E8F4EF; cursor: pointer; }
-.dg-btn:hover { border-color: var(--dg-cyan); }
-.dg-btn.is-on { border-color: var(--dg-amber); color: var(--dg-amber); }
-.dg-wf-ctl { font-size: 13px; color: var(--dg-dim); display: flex; gap: 6px; align-items: center; margin-left: auto; }
-.dg-wf-ctl input { width: 110px; accent-color: var(--dg-cyan); }
-.dg-wf-scale { position: relative; height: 1.3em; border: 1px solid #104E4E; border-bottom: none; background: #082626; font-size: 13px; color: var(--dg-dim); overflow: hidden; }
-.dg-wf-scale span { position: absolute; top: 0.15em; transform: translateX(-50%); white-space: nowrap; font-variant-numeric: tabular-nums; }
-.dg-wf-canvas { display: block; width: 100%; height: 140px; background: #072323; border: 1px solid #104E4E; border-top: none; image-rendering: pixelated; }
-.dg-wf-marks { position: relative; height: 1.4em; font-size: 13px; overflow: hidden; border: 1px solid #104E4E; border-top: none; background: #082626; }
-.dg-wf-marks span { position: absolute; transform: translateX(-50%); white-space: nowrap; color: var(--dg-amber); font-family: Archivo, "Helvetica Neue", sans-serif; line-height: 1.3em; }
-.dg-wf-marks span::before { content: ""; position: absolute; left: 50%; top: -0.25em; width: 1px; height: 0.25em; background: currentColor; opacity: 0.6; }
-.dg-wf-marks span.is-cq { color: var(--dg-green); }
-.dg-table-wrap { max-height: 62vh; overflow: auto; border-radius: 3px; border: 1px solid #104D4D; }
-.dg-table { width: 100%; border-collapse: collapse; font-family: Archivo, "Helvetica Neue", sans-serif; font-size: 13px; font-variant-numeric: tabular-nums; }
-.dg-table th { position: sticky; top: 0; background: #092A2A; color: var(--dg-dim); font-weight: 600; font-size: 13px; letter-spacing: 0.08em; text-align: right; padding: 5px 8px; z-index: 1; }
-.dg-table td { padding: 3px 8px; text-align: right; color: #E7F3EE; white-space: nowrap; border-top: 1px solid rgba(193, 225, 212, 0.03); }
-.dg-table th.l, .dg-table td.l { text-align: left; }
-.dg-table td.msg { color: #F1F8F5; }
-.dg-table tr.is-cq td.msg { color: var(--dg-green); }
-.dg-table tr.is-worked td.msg { color: #FF4D4D; }
-.dg-table tr.is-me td { background: rgba(255, 76, 76, 0.16); }
-.dg-table tr.is-me td.msg { color: #FF7171; font-weight: 700; }
-.dg-table tr.is-new td { animation: dg-new 1.6s ease-out; }
-@keyframes dg-new { 0% { background: rgba(159, 220, 195, 0.28); } 100% { background: transparent; } }
-.dg-table tr.dg-sep td { padding: 1px 8px; background: #082727; color: #9DD0BB; font-size: 13px; text-align: left; }
-.dg-table tr.dg-sep b { color: var(--dg-cyan); font-weight: 600; }
-.dg-table tr.dg-bandchg td { padding: 4px 8px; background: rgba(242, 193, 78, 0.14); border-top: 2px solid #F2C14E; border-bottom: 2px solid #F2C14E; color: #F2C14E; font-size: 13px; font-weight: 700; letter-spacing: 0.04em; text-align: left; }
-.dg-last-band { color: #F1F8F5; }
-.dg-last-band.is-stale { color: #BEE0D2; text-decoration: line-through; }
-.dg-bandflag { margin-left: 6px; padding: 1px 6px; border-radius: 3px; background: rgba(242, 193, 78, 0.18); border: 1px solid #F2C14E; color: #F2C14E; letter-spacing: 0.04em; text-transform: none; }
-.dg-last.is-stale .dg-last-row { opacity: 0.4; }
-.dg-table td.up { color: var(--dg-amber); }
-.dg-table td.snr-good { color: var(--dg-green); }
-.dg-table td.snr-weak { color: #BEE0D2; }
-.dg-tx { border-color: rgba(255, 76, 76, 0.35); }
-.dg-tx-title { color: #FF5F5F; }
-.dg-tx-state { font-family: Archivo, "Helvetica Neue", sans-serif; font-size: 13px; font-weight: 700; padding: 2px 9px; border-radius: 3px; border: 1px solid #1C8787; color: #E3F2EC; }
-.dg-tx-state.is-dry { border-color: var(--dg-amber); color: var(--dg-amber); background: rgba(159, 220, 195, 0.12); }
-.dg-tx-state.is-armed { border-color: var(--dg-red); color: #FF7171; background: rgba(255, 76, 76, 0.12); }
-.dg-tx-state.is-on { border-color: var(--dg-red); color: #F1F8F5; background: var(--dg-red); animation: dg-tx-blink 0.8s ease-in-out infinite; }
-@keyframes dg-tx-blink { 50% { opacity: 0.6; } }
-.dg-chip.is-tx { background: var(--dg-red); border-color: var(--dg-red); color: #F1F8F5; }
-.dg-chip.is-dry { color: var(--dg-amber); border-color: var(--dg-amber); background: rgba(159, 220, 195, 0.12); }
-.dg-dry { font-size: 13px; color: var(--dg-amber); display: flex; gap: 6px; align-items: center; cursor: pointer; }
-.dg-dry input { accent-color: var(--dg-amber); }
-.dg-halt { font: inherit; font-weight: 700; letter-spacing: 0.08em; font-size: 13px; padding: 7px 16px; border-radius: 3px; cursor: pointer; color: #F1F8F5; background: linear-gradient(180deg, #FF3535, #FF1414); border: 1px solid #FF0A0A; box-shadow: 0 2px 0 #092A2A; }
-.dg-halt:active { transform: translateY(1px); }
-.dg-tx-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); gap: 16px; }
-@media (max-width: 980px) { .dg-tx-grid { grid-template-columns: 1fr; } }
-.dg-tx-col { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
-.dg-tx-row { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; font-size: 13px; color: var(--dg-text); }
-.dg-tx-row input[type="number"] { width: 5.5em; }
-.dg-tx-row input, .dg-tx-row select { background: #092A2A; color: var(--dg-text); border: 1px solid #135C5C; border-radius: 3px; font: inherit; padding: 2px 4px; }
-.dg-tx-row input[type="range"] { width: 110px; accent-color: var(--dg-red); padding: 0; }
-.dg-tx-row .dg-key { flex: 1 1 0; min-width: 7em; }
-.dg-txbands { display: flex; flex-wrap: wrap; gap: 4px; }
-.dg-txbands label { font-family: Archivo, "Helvetica Neue", sans-serif; font-size: 13px; padding: 2px 7px; border-radius: 3px; border: 1px solid #135C5C; color: var(--dg-dim); cursor: pointer; display: flex; gap: 4px; align-items: center; }
-.dg-txbands label.is-on { border-color: var(--dg-green); color: var(--dg-green); background: rgba(99, 219, 119, 0.08); }
-.dg-txbands label.is-cur { box-shadow: 0 0 0 1px var(--dg-amber) inset; }
-.dg-txbands input { accent-color: var(--dg-green); margin: 0; }
-.dg-key-cq { color: #92E6A0; }
-.dg-key-test { color: #9FDCC3; }
-.dg-key.is-armed::before { background: var(--dg-red); box-shadow: 0 0 6px var(--dg-red); }
-.dg-qso { font-size: 13px; color: #E3F2EC; }
-.dg-qso b { color: #F1F8F5; }
-.dg-msgs { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 4px; }
-.dg-msgs button { font-family: Archivo, "Helvetica Neue", sans-serif; font-size: 13px; text-align: left; padding: 4px 8px; border-radius: 3px; border: 1px solid #105050; background: #092A2A; color: #E3F2EC; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.dg-msgs button span { color: var(--dg-dim); margin-right: 6px; }
-.dg-msgs button.is-cur { border-color: var(--dg-red); color: #F1F8F5; background: rgba(255, 76, 76, 0.14); }
-.dg-next { font-family: Archivo, "Helvetica Neue", sans-serif; font-size: 13px; color: var(--dg-amber); min-height: 1.2em; }
-.dg-check { font-size: 13px; display: flex; gap: 6px; align-items: center; color: var(--dg-text); cursor: pointer; }
-.dg-check input { accent-color: var(--dg-red); }
-.dg-log { margin-top: 10px; font-size: 13px; color: var(--dg-dim); }
-.dg-log-head { color: var(--dg-dim); }
-.dg-log a { color: var(--dg-cyan); }
-.dg-log .dg-table { margin-top: 6px; }
-.dg-table tr.is-tx td { background: rgba(255, 76, 76, 0.1); }
-.dg-table tr.is-tx td.msg { color: #FF7171; }
-.dg-table tr.is-tx.is-dry td { background: rgba(159, 220, 195, 0.07); }
-.dg-table tr.is-tx.is-dry td.msg { color: #F2C14E; }
-.dg-table tbody tr[data-seq] { cursor: pointer; }
-.dg-table tbody tr[data-seq]:hover td { background: rgba(159, 220, 195, 0.07); }
-.dg-empty { padding: 18px; text-align: center; color: var(--dg-dim); font-size: 13px; }
-
-.rig-reconnect { font: inherit; font-size: 13px; font-weight: 700; letter-spacing: 0.06em; padding: 3px 10px; border-radius: 3px; border: 1px solid #187474; background: #0F4A4A; color: #E5F3ED; cursor: pointer; margin-left: 10px; }
-.rig-reconnect:hover { border-color: #F1FAF5; color: #F1F8F5; }
-.rig-reconnect:disabled { opacity: 0.6; cursor: wait; }
-.rig-reconnect-msg { font-size: 13px; color: #C4E3D6; margin-left: 10px; }
-.rig-reconnect-msg.is-ok { color: #76DF88; }
-.rig-reconnect-msg.is-err { color: #FF4D4D; }
-.dg-key:not(.dg-key-go).is-active { background: var(--dg-amber); border-color: var(--dg-amber); color: #0B3333; }
-.dg-key:not(.dg-key-go).is-active::before { display: none; }
-</style>
+<link rel="stylesheet" href="{{ url_for('static', path='css/satbetrieb.css') }}?v={{ version }}-sb3">
+<link rel="stylesheet" href="{{ url_for('static', path='css/digital.css') }}?v={{ version }}-dg2">
 
 <script>
 (function () {
@@ -556,7 +370,7 @@ OrbitHub &middot; {{ t('nav.digital') }}
       chip("dg-chip-audio", au.ok ? "AF " + (au.level_dbfs != null ? Math.round(au.level_dbfs) + " dB" : "ok") : "AF ✗", au.ok ? "is-ok" : "is-bad");
     } else { chip("dg-chip-audio", "AF --"); }
     if (running && rig && rig.reachable && !rig.on_freq && !busy) {
-      warn = ("Der IC-705 steht nicht mehr auf " + (st.dial_hz / 1e6).toFixed(4) + " MHz USB-D – es wird nichts gemeldet. „▶ Empfang“ stellt ihn wieder ein.");
+      warn = ("Der IC-705 steht nicht mehr auf " + (st.dial_hz / 1e6).toFixed(4) + " MHz USB-D – es wird nichts gemeldet. „Empfang starten“ stellt ihn wieder ein.");
     } else if (running && rig && !rig.reachable) {
       warn = "IC-705 antwortet nicht (rigctld) – Dekodieren läuft weiter, gemeldet wird nichts.";
     } else if (running && st.audio && !st.audio.ok) {
@@ -565,7 +379,7 @@ OrbitHub &middot; {{ t('nav.digital') }}
     showMsg(warn);
     renderTx(st && st.tx, running);
     if (running !== prevRunning) { prevRunning = running; renderTable(); }
-    $("dg-start").classList.toggle("is-active", running);
+    $("dg-start").classList.toggle("is-active", running); $("dg-start").textContent = running ? "Neu einstellen" : "Empfang starten"; $("dg-stop").hidden = !running;
     var up = st && st.upload;
     if (st && st.ok) {
       $("dg-up-psk").checked = !!st.upload_psk;
@@ -590,13 +404,16 @@ OrbitHub &middot; {{ t('nav.digital') }}
     var bar = document.querySelector(".dg-cycle-bar");
     bar.classList.toggle("is-decoding", !!(st && st.busy));
     $("dg-cycle-label").textContent = (running ? st.mode : sel.mode) + "-Periode " + String(period).replace(".", ",") + " s";
-    var info = "gestoppt";
+    var info = "Empfang ist aus.", sending = !!(st && st.tx && st.tx.transmitting), left = Math.ceil(period - pos);
+    var where = (running ? st.mode : sel.mode) + " auf " + ((running ? st.band : sel.band) || "?"), zeit = running ? Math.floor(left / 60) + ":" + String(left % 60).padStart(2, "0") : "Aus";
+    $("dg-h-titel").textContent = sending ? where + ", sendet noch" : running ? where + ", Auswertung in" : where;
+    if (window.OrbitRoll) { window.OrbitRoll($("dg-h-zeit"), zeit); } else { $("dg-h-zeit").textContent = zeit; }
+    root.classList.toggle("is-sending", sending);
     if (running) {
-      var left = period - pos;
-      info = (st.busy ? "dekodiere … · " : "") + "nächste Auswertung in " + (left >= 60 ? Math.floor(left / 60) + ":" + String(Math.floor(left % 60)).padStart(2, "0") : Math.ceil(left) + " s");
+      info = sending ? "Der Sender läuft." : st.busy ? "Dekodiere …" : "Empfang läuft.";
       var lc = st.last_cycle || {};
       if (lc.utc) {
-        info += " · zuletzt " + lc.utc.slice(11, 19) + ": " + (lc.skipped ? "übersprungen (" + lc.reason + ")" : (lc.count || 0) + " dekodiert" + (lc.seconds != null ? " in " + String(lc.seconds).replace(".", ",") + " s" : "") + (lc.error ? " ⚠ " + lc.error : ""));
+        info += " Zuletzt " + lc.utc.slice(11, 19) + ": " + (lc.skipped ? "übersprungen (" + lc.reason + ")" : (lc.count || 0) + " dekodiert" + (lc.seconds != null ? " in " + String(lc.seconds).replace(".", ",") + " s" : "") + (lc.error ? " ⚠ " + lc.error : ""));
       }
     }
     $("dg-cycle-info").textContent = info;
@@ -606,7 +423,7 @@ OrbitHub &middot; {{ t('nav.digital') }}
   function isWspr() { return sel.mode === "WSPR"; }
   function renderHead() {
     $("dg-only-cq").parentNode.hidden = isWspr();
-    $("dg-list-title").textContent = isWspr() ? "WSPR-SPOTS" : "BANDAKTIVITÄT · " + sel.mode;
+    $("dg-list-title").textContent = isWspr() ? "WSPR-Spots" : "Bandaktivität " + sel.mode;
     $("dg-thead").innerHTML = isWspr()
       ? '<tr><th class="l">UTC</th><th>dB</th><th>DT</th><th>MHz</th><th>Drift</th><th class="l">Rufzeichen</th><th class="l">Locator</th><th class="l">Land</th><th>Leistung</th><th>km</th><th></th></tr>'
       : '<tr><th class="l">UTC</th><th>dB</th><th>DT</th><th>Hz</th><th class="l">Nachricht</th><th class="l">Land</th><th>km</th><th>Richtung</th><th></th></tr>';
@@ -635,7 +452,7 @@ OrbitHub &middot; {{ t('nav.digital') }}
   function renderTable() {
     var rows = visible();
     $("dg-empty").hidden = rows.length > 0;
-    $("dg-empty").textContent = st && st.running ? "Noch keine Dekodierungen auf " + sel.band + " " + sel.mode + " – die erste Auswertung folgt am Ende der Periode." : "Noch keine Dekodierungen. Betriebsart und Band wählen, dann „▶ Empfang“.";
+    $("dg-empty").textContent = st && st.running ? "Noch keine Dekodierungen auf " + sel.band + " " + sel.mode + " – die erste Auswertung folgt am Ende der Periode." : "Noch keine Dekodierungen. Betriebsart und Band wählen, dann „Empfang starten“.";
     var html = "", lastUtc = null, lastBand = null, calls = {}, best = null;
     for (var i = rows.length - 1; i >= 0 && i >= rows.length - 400; i--) {
       var d = rows[i], bd = bandOf(d);
@@ -696,11 +513,11 @@ OrbitHub &middot; {{ t('nav.digital') }}
     var stale = lastBand !== sel.band, changed = !stale && prev && bandOf(prev) !== lastBand;
     var html = '<div class="dg-last-head">Letzte Periode · <b class="dg-last-band' + (stale ? " is-stale" : "") + '">' + esc(lastBand) + "</b> · " + lastUtc.slice(11, 19) + " UTC · " + cur.length + (cur.length === 1 ? " Signal" : " Signale") +
       (stale ? ' <span class="dg-bandflag">Bandwechsel auf ' + esc(sel.band) + " – warte auf die erste Auswertung</span>" : changed ? ' <span class="dg-bandflag">neu nach Bandwechsel ' + esc(bandOf(prev)) + " → " + esc(lastBand) + "</span>" : "") + "</div>";
-    cur.slice(0, 6).forEach(function (d) {
+    cur.slice(0, 9).forEach(function (d) {
       var db = distBearing(d.grid), me = MY_CALL && d.to === MY_CALL;
       html += '<div class="dg-last-row' + (d.cq ? " is-cq" : "") + (me ? " is-me" : "") + (d.call && WORKED[String(d.call).toUpperCase()] ? " is-worked" : "") + '"' + (d.call && !d.hashed && !isWspr() ? ' data-seq="' + d.seq + '" title="Doppelklick: ' + esc(d.call) + ' anrufen"' : "") + '><span>' + (d.snr > 0 ? "+" : "") + d.snr + "</span><span>" + (isWspr() ? (d.freq_hz / 1e6).toFixed(4) : d.df) + '</span><span class="m">' + esc(d.message) + "</span><span>" + esc(d.country || "") + (db ? " · " + db.km.toLocaleString("de-DE") + " km" : "") + "</span></div>";
     });
-    if (cur.length > 6) { html += '<div class="dg-last-empty">… und ' + (cur.length - 6) + " weitere (Liste unten)</div>"; }
+    if (cur.length > 9) { html += '<div class="dg-last-empty">… und ' + (cur.length - 9) + " weitere (Liste unten)</div>"; }
     el.innerHTML = html;
     el.classList.toggle("is-stale", stale);
   }
@@ -748,7 +565,7 @@ OrbitHub &middot; {{ t('nav.digital') }}
     // Zustand
     var state = $("dg-tx-state"), text, cls;
     if (tx.transmitting) { text = "● SENDET"; cls = "is-on"; }
-    else if (tx.dry_run) { text = "PROBELAUF · kein PTT"; cls = "is-dry"; }
+    else if (tx.dry_run) { text = "PROBE"; cls = "is-dry"; }
     else if (tx.enabled || tx.wspr_beacon) { text = "TX FREI" + (tx.armed_left ? " · " + Math.floor(tx.armed_left / 60) + ":" + String(tx.armed_left % 60).padStart(2, "0") : ""); cls = "is-armed"; }
     else { text = "TX aus"; cls = ""; }
     if (!tx.band_ok && !tx.dry_run) { text += " · Band nicht freigegeben"; }
@@ -842,6 +659,7 @@ OrbitHub &middot; {{ t('nav.digital') }}
     $("dg-qb-call").classList.toggle("is-connected", !finished && !!(q.rep_rcvd || (q.cq && q.call)));
   }
   $("dg-autolevel").addEventListener("change", function (ev) { txPost("config", { auto_level: ev.target.checked }); });
+  $("dg-h-halt").addEventListener("click", function () { $("dg-halt").click(); });
   $("dg-dry").addEventListener("change", function (ev) {
     var dry = ev.target.checked;
     if (!dry) {
