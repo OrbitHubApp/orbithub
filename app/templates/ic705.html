@@ -221,6 +221,13 @@ OrbitHub &middot; {{ t('nav.ic705') }}
           <button type="button" id="ic705-wf-toggle" class="icom-key">▶ Spektrum an</button>
         </div>
       </div>
+      <div class="icom-keygroup">
+        <div class="icom-keygroup-label">Ton aufzeichnen</div>
+        <div class="icom-keygrid icom-keygrid-1">
+          <button type="button" id="rec-toggle" class="icom-key" aria-pressed="false" title="Ton des Funkgeräts als MP3 in den Download-Ordner aufnehmen">● Aufnahme</button>
+        </div>
+        <div class="icom-sql-hint" id="rec-info" aria-live="polite">MP3 in den Download-Ordner</div>
+      </div>
     </div>
   </div>
   <audio id="rig-audio-player" preload="none" hidden></audio>
@@ -434,7 +441,7 @@ OrbitHub &middot; {{ t('nav.ic705') }}
 </dialog>
 
 {% include "_icom_style.html" %}
-<link rel="stylesheet" href="{{ url_for('static', path='css/satbetrieb.css') }}?v={{ version }}-sb7">
+<link rel="stylesheet" href="{{ url_for('static', path='css/satbetrieb.css') }}?v={{ version }}-sb8">
 
 <style>
 .rig-vfo-offset { margin-left: 10px; font-family: Archivo, "Helvetica Neue", sans-serif; font-variant-numeric: tabular-nums; font-size: 13px; font-weight: 700; color: var(--icom-amber); white-space: nowrap; }
@@ -2115,6 +2122,7 @@ var audioStreamUrl = "http://" + window.location.hostname + ":" + (window.ORBIT_
 <script src="{{ url_for('static', path='js/cw-ui.js') }}?v={{ version }}-cw3"></script>
 <script src="{{ url_for('static', path='js/aprs.js') }}?v={{ version }}-ap1"></script>
 <script src="{{ url_for('static', path='js/aprs-ui.js') }}?v={{ version }}-ap1"></script>
-<script src="{{ url_for('static', path='js/satbetrieb.js') }}?v={{ version }}-sb7"></script>
+<script src="{{ url_for('static', path='js/satbetrieb.js') }}?v={{ version }}-sb8"></script>
+<script src="{{ url_for('static', path='js/aufnahme.js') }}?v={{ version }}-au1"></script>
 <script src="{{ url_for('static', path='js/logbuch.js') }}?v={{ version }}-lb1"></script>
 {% endblock %}

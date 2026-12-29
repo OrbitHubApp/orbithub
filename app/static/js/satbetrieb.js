@@ -289,6 +289,7 @@
 
   // ---------- Fuer das Logbuch: was laeuft gerade, was lief zuletzt ----------
   var used = {};
+  window.OrbitSB.current = function () { return live ? current() : null; };
   window.OrbitSB.now = function () {
     if (!live) { return null; }
     var c = current(); if (!c) { return null; }

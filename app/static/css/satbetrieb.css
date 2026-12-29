@@ -239,3 +239,5 @@ body .icom .log-fuss .log-notiz{flex:1;min-width:0;overflow:hidden;font-weight:6
 body .icom .log-fuss .log-notiz.ist-leer{font-weight:400;text-decoration:underline}
 body .icom .log-fuss .log-weg.ist-sicher{padding:0 8px;border-radius:var(--rk);background:var(--g-rot);font-weight:700;text-decoration:none}
 body .icom .log-fuss .log-eingabe{flex:1;min-width:0;min-height:30px;padding:0 8px;font-size:var(--s1)}
+body .icom .icom-key.ist-aufnahme{background:var(--g-rot)!important;font-variant-numeric:tabular-nums}
+#rec-info{overflow-wrap:anywhere}
